@@ -217,7 +217,7 @@
       '<label for="bEmp">รหัสพนักงาน</label><input id="bEmp" autocomplete="off" autocapitalize="characters" placeholder="เช่น E01">' +
       '<label for="bInv">รหัสเชิญ 6 หลัก</label><input id="bInv" inputmode="numeric" maxlength="6" placeholder="••••••">' +
       '<div class="card" style="margin-top:16px"><b>การเก็บข้อมูล</b>' +
-      '<p style="margin-top:6px">ร้านจะเก็บ LINE ของคุณ เวลาเข้า–ออกงาน และตำแหน่ง GPS <b>เฉพาะตอนที่กดเช็กอิน/เช็กเอาท์</b> (ไม่ติดตามตำแหน่งตลอดเวลา) ' +
+      '<p style="margin-top:6px">ร้านจะเก็บ LINE ของคุณ เวลาเข้า–ออกงาน และตำแหน่ง GPS <b>เฉพาะตอนที่กดเข้างาน/ออกงาน</b> (ไม่ติดตามตำแหน่งตลอดเวลา) ' +
       'เพื่อบันทึกเวลาทำงานและวันลา พิกัดเก็บไม่เกิน 1 ปี ดูข้อมูลของตัวเองได้ที่เมนู "ประวัติของฉัน" และขอแก้ไขหรือลบได้โดยติดต่อร้าน</p>' +
       '<label class="check"><input type="checkbox" id="bOk"> ยอมรับ</label></div>' +
       '<div id="bErr"></div><button class="btn" id="bGo">ผูกบัญชี</button>');
@@ -228,7 +228,7 @@
         .then(function (d) {
           setRole(d.role);
           render(top('เรียบร้อย') + '<div class="card ok"><b>สวัสดี ' + esc(d.nickname || d.name) + '</b><p>ผูกบัญชีเรียบร้อยแล้ว</p></div>' +
-            '<p>ครั้งแรกที่เช็กอิน LINE จะถามสิทธิ์ <b>ตำแหน่ง</b> และ <b>กล้อง</b> ให้กด "อนุญาต"</p>' + gpsHelp() +
+            '<p>ครั้งแรกที่เข้างาน LINE จะถามสิทธิ์ใช้ <b>ตำแหน่ง</b> ให้กด "อนุญาต"</p>' + gpsHelp() +
             '<button class="btn" data-go="checkin">ไปหน้าเข้า/ออกงาน</button>');
         }, function (e) {
           btn.disabled = false; btn.textContent = 'ผูกบัญชี';
@@ -359,7 +359,7 @@
           (label || '<small>' + breakClock() + '</small>') + '</button>' +
           '<button class="link center-link" data-k="out"' + wait + '>เลิกงานเลย (ไม่กลับมาทำต่อ)</button>';
       } else if (st.state === 'working') {
-        var outBtn = '<button class="btn out' + (can('break_out') ? '' : ' big') + '" data-k="out"' + wait + '>เช็กเอาท์ ' + nowHM() +
+        var outBtn = '<button class="btn out' + (can('break_out') ? '' : ' big') + '" data-k="out"' + wait + '>ออกงาน ' + nowHM() +
           (label || '<small>เข้างานตั้งแต่ ' + (st.openSince || '-') + '</small>') + '</button>';
         if (can('break_out')) {
           var brkBtn = '<button class="btn big brk" data-k="break_out"' + wait + '>' + ICON.cup + ' พักเที่ยง' +
@@ -372,9 +372,9 @@
       } else if (st.suggestMissingIn) {
         html = '<div class="card warn">วันนี้ยังไม่มีเวลาเข้างาน ถ้ากำลังจะกลับ ให้บันทึกเป็นเวลาออก แล้วขอแก้เวลาเข้าทีหลัง</div>' +
           '<button class="btn big out" data-k="out" data-force="1"' + wait + '>บันทึกเวลาออก ' + nowHM() + label + '</button>' +
-          '<button class="btn ghost" data-k="in"' + wait + '>เพิ่งมาถึง · เช็กอิน</button>';
+          '<button class="btn ghost" data-k="in"' + wait + '>เพิ่งมาถึง · เข้างาน</button>';
       } else {
-        html = '<button class="btn big" data-k="in"' + wait + '>เช็กอิน ' + nowHM() + label + '</button>';
+        html = '<button class="btn big" data-k="in"' + wait + '>เข้างาน ' + nowHM() + label + '</button>';
       }
       el.innerHTML = html;
       $$('#actions [data-k]').forEach(function (b) {
@@ -435,7 +435,7 @@
         break_in: r.breakOver > 0 ? 'พักเกิน ' + r.breakOver + ' นาที' : 'พัก ' + (r.breakMin || 0) + ' นาที',
         out: 'ออกงาน'
       }[r.kind];
-      var title = { in: 'เช็กอินแล้ว', break_out: 'ออกพักแล้ว', break_in: 'กลับจากพักแล้ว', out: 'เช็กเอาท์แล้ว' }[r.kind];
+      var title = { in: 'เข้างานแล้ว', break_out: 'ออกพักแล้ว', break_in: 'กลับจากพักแล้ว', out: 'ออกงานแล้ว' }[r.kind];
       var amber = r.result === 'flagged' || r.lateMin > 0 || r.breakOver > 0;
       render('<div class="center">' +
         '<div class="stamp' + (amber ? ' a' : r.kind.indexOf('break') === 0 ? ' gold' : '') + '"><b>' + r.time + '</b>' + esc(label) + '</div>' +
@@ -449,13 +449,24 @@
       try {
         var ctx = liff.getContext && liff.getContext();
         if (!DEMO && ctx && ctx.type === 'utou') {
-          var icon = { in: '✅ เช็กอิน ', break_out: '🍚 ออกพัก ', break_in: '↩️ กลับจากพัก ', out: '🏠 เช็กเอาท์ ' }[r.kind];
-          liff.sendMessages([{ type: 'text', text: icon + r.time + ' · ' + label + (r.breakUntil ? ' (กลับก่อน ' + r.breakUntil + ')' : '') + ' · ' + r.eventId }])
+          liff.sendMessages([{ type: 'text', text: chatText(r) }])
             .catch(function () { /* ส่งข้อความไม่ได้ไม่เป็นไร ตราประทับคือหลักฐานหลัก */ });
         }
       } catch (x) { /* ignore */ }
     }
     return gpsP;
+  }
+
+  /** ข้อความที่ขึ้นในแชทหลังกดลงเวลา: บรรทัดแรก = ทำอะไร กี่โมง, บรรทัดสอง = สิ่งที่ต้องรู้ */
+  function chatText(r) {
+    var t = r.time + ' น.';
+    if (r.kind === 'in') return '✅ เข้างาน ' + t + '\n' + (r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : 'ตรงเวลา');
+    if (r.kind === 'break_out') return '🍚 ออกพัก ' + t + (r.breakUntil ? '\nต้องกลับก่อน ' + r.breakUntil + ' น.' : '');
+    if (r.kind === 'break_in') {
+      return '💪 กลับจากพัก ' + t + '\n' + (r.breakMin > 0 ? 'พักไป ' + r.breakMin + ' นาที' : 'พักไม่ถึง 1 นาที') +
+        (r.breakOver > 0 ? ' (เกิน ' + r.breakOver + ' นาที)' : '');
+    }
+    return '🏠 ออกงาน ' + t;
   }
 
   /* ---------- หน้า: ลางาน ---------- */
