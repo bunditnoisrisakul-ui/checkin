@@ -355,14 +355,14 @@
         return;
       }
       if (st.state === 'on_break') {
-        html = '<button class="btn big brk" data-k="break_in"' + wait + '>' + ICON.cup + ' กลับจากพัก ' + nowHM() +
+        html = '<button class="btn big brk" data-k="break_in"' + wait + '>' + ICON.cup + ' กลับจากพักเที่ยง ' + nowHM() +
           (label || '<small>' + breakClock() + '</small>') + '</button>' +
           '<button class="link center-link" data-k="out"' + wait + '>เลิกงานเลย (ไม่กลับมาทำต่อ)</button>';
       } else if (st.state === 'working') {
         var outBtn = '<button class="btn out' + (can('break_out') ? '' : ' big') + '" data-k="out"' + wait + '>ออกงาน ' + nowHM() +
           (label || '<small>เข้างานตั้งแต่ ' + (st.openSince || '-') + '</small>') + '</button>';
         if (can('break_out')) {
-          var brkBtn = '<button class="btn big brk" data-k="break_out"' + wait + '>' + ICON.cup + ' พักเที่ยง' +
+          var brkBtn = '<button class="btn big brk" data-k="break_out"' + wait + '>' + ICON.cup + ' ออกไปพักเที่ยง' +
             (label || '<small>พักได้ ' + st.breakAllowMin + ' นาที</small>') + '</button>';
           var late = new Date().getHours() >= 15;   // บ่ายแก่แล้ว เอาปุ่มเลิกงานขึ้นก่อน
           html = late ? outBtn.replace('class="btn out"', 'class="btn out big"') + brkBtn.replace(' big', '') : brkBtn + outBtn;
@@ -431,16 +431,16 @@
       var isIn = r.kind === 'in';
       var label = {
         in: r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : 'ตรงเวลา',
-        break_out: 'ออกพัก',
+        break_out: 'ออกไปพักเที่ยง',
         break_in: r.breakOver > 0 ? 'พักเกิน ' + r.breakOver + ' นาที' : 'พัก ' + (r.breakMin || 0) + ' นาที',
         out: 'ออกงาน'
       }[r.kind];
-      var title = { in: 'เข้างานแล้ว', break_out: 'ออกพักแล้ว', break_in: 'กลับจากพักแล้ว', out: 'ออกงานแล้ว' }[r.kind];
+      var title = { in: 'เข้างานแล้ว', break_out: 'ออกไปพักเที่ยงแล้ว', break_in: 'กลับจากพักเที่ยงแล้ว', out: 'ออกงานแล้ว' }[r.kind];
       var amber = r.result === 'flagged' || r.lateMin > 0 || r.breakOver > 0;
       render('<div class="center">' +
         '<div class="stamp' + (amber ? ' a' : r.kind.indexOf('break') === 0 ? ' gold' : '') + '"><b>' + r.time + '</b>' + esc(label) + '</div>' +
         '<h1>' + title + '</h1>' +
-        (r.kind === 'break_out' ? '<p style="font-size:19px">กลับมากด <b>"กลับจากพัก"</b> ก่อน <b>' + esc(r.breakUntil) + ' น.</b></p>' : '') +
+        (r.kind === 'break_out' ? '<p style="font-size:19px">กลับมากด <b>"กลับจากพักเที่ยง"</b> ก่อน <b>' + esc(r.breakUntil) + ' น.</b></p>' : '') +
         (r.result === 'flagged' ? '<p class="chip a" style="margin:8px 0">บันทึกแล้ว · รอตรวจ: ' + esc(r.flagText) + '</p>' : '') +
         '<p class="mute">เลขอ้างอิง ' + esc(r.eventId) + '</p>' +
         '<button class="btn" id="close">กลับไปที่แชท</button><button class="btn ghost" id="back">ดูหน้าลงเวลา</button></div>');
@@ -461,9 +461,9 @@
   function chatText(r) {
     var t = r.time + ' น.';
     if (r.kind === 'in') return '✅ เข้างาน ' + t + '\n' + (r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : 'ตรงเวลา');
-    if (r.kind === 'break_out') return '🍚 ออกพัก ' + t + (r.breakUntil ? '\nต้องกลับก่อน ' + r.breakUntil + ' น.' : '');
+    if (r.kind === 'break_out') return '🍚 ออกไปพักเที่ยง ' + t + (r.breakUntil ? '\nต้องกลับก่อน ' + r.breakUntil + ' น.' : '');
     if (r.kind === 'break_in') {
-      return '💪 กลับจากพัก ' + t + '\n' + (r.breakMin > 0 ? 'พักไป ' + r.breakMin + ' นาที' : 'พักไม่ถึง 1 นาที') +
+      return '💪 กลับจากพักเที่ยง ' + t + '\n' + (r.breakMin > 0 ? 'พักไป ' + r.breakMin + ' นาที' : 'พักไปไม่ถึง 1 นาที') +
         (r.breakOver > 0 ? ' (เกิน ' + r.breakOver + ' นาที)' : '');
     }
     return '🏠 ออกงาน ' + t;
