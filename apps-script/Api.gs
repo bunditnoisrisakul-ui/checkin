@@ -153,7 +153,7 @@ function apiBind_(data, ctx) {
     clearMemo_();
     cache.remove(failKey);
     try { linkRichMenuForRole_(ctx.sub, emp.role); } catch (e) { logError_(ctx.ref, 'bind.richmenu', emp.emp_code, e); }
-    notifyApprovers_('🔗 ' + displayName_(emp) + ' ผูกบัญชี LINE เรียบร้อยแล้ว\nถ้าไม่ใช่คนนี้ ให้ใช้เมนู "รีเซ็ตการผูก LINE" ในชีตทันที', 'normal');
+    notifyApprovers_('✅ ' + displayName_(emp) + '\nเข้าใช้ระบบเข้างานได้แล้ว\n\nถ้าเจ้าตัวไม่ได้ทำเอง ให้รีบแจ้งคนดูแลระบบ', 'normal');
     return { name: emp.name, nickname: emp.nickname, role: emp.role };
   } finally {
     lock.releaseLock();

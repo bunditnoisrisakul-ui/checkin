@@ -1,5 +1,5 @@
 /**
- * Checkin.gs — สถานะวันนี้ เช็กอิน/เอาท์ ประวัติ และทีมวันนี้
+ * Checkin.gs — สถานะวันนี้ เข้า/ออกงาน ประวัติ และทีมวันนี้
  */
 
 var LOG_TAIL_ROWS = 800;     // พอสำหรับ ~2 สัปดาห์ของพนักงาน 20 คน
@@ -155,9 +155,9 @@ function apiCheckin_(data, ctx) {
     if (data.forceOut && ss.state === 'off') { kind = 'out'; allowed = ['out']; flags.push('missing_in'); }
     if (!KIND_LABEL[kind]) throw new AppError('BAD_REQUEST', 'คำสั่งไม่ถูกต้อง');
     if (allowed.indexOf(kind) < 0) {
-      var why = ss.state === 'off' ? 'ยังไม่ได้เช็กอิน'
+      var why = ss.state === 'off' ? 'ยังไม่ได้กดเข้างาน'
         : ss.state === 'on_break' ? 'ตอนนี้พักอยู่ (ออกพักเมื่อ ' + timeStr_(ss.breakOutEv.ts) + ')'
-        : kind === 'break_out' ? 'วันนี้พักไปแล้ว' : 'คุณเช็กอินไปแล้วเมื่อ ' + timeStr_(ss.inEv ? ss.inEv.ts : ss.last.ts);
+        : kind === 'break_out' ? 'วันนี้พักไปแล้ว' : 'คุณกดเข้างานไปแล้วเมื่อ ' + timeStr_(ss.inEv ? ss.inEv.ts : ss.last.ts);
       throw new AppError('STATE_CHANGED', why, null, { state: ss.state, allowed: allowed });
     }
     var open = ss.state !== 'off' ? (ss.inEv || ss.last) : null;
@@ -168,13 +168,13 @@ function apiCheckin_(data, ctx) {
       var w = shiftWindow_(shift, workDate);
       var opens = new Date(w.start.getTime() - s.checkin_window_min * 60000);
       if (now < opens) {
-        throw new AppError('TOO_EARLY', 'ยังเช็กอินไม่ได้ เช็กอินได้ตั้งแต่ ' + timeStr_(opens));
+        throw new AppError('TOO_EARLY', 'ยังเข้างานไม่ได้ เข้างานได้ตั้งแต่ ' + timeStr_(opens));
       }
     } else if (open) {
       workDate = ss.workDate;
       var mins = Math.floor((now - open.ts) / 60000);
       if (kind === 'out' && mins < s.min_work_min && !data.confirmEarly) {
-        throw new AppError('NEED_CONFIRM', 'คุณเพิ่งเช็กอินเมื่อ ' + timeStr_(open.ts) + ' (' + mins + ' นาทีที่แล้ว) จะออกงานเลยไหม',
+        throw new AppError('NEED_CONFIRM', 'คุณเพิ่งกดเข้างานเมื่อ ' + timeStr_(open.ts) + ' (' + mins + ' นาทีที่แล้ว) จะออกงานเลยไหม',
           null, { since: timeStr_(open.ts) });
       }
     } else {
@@ -237,9 +237,9 @@ function blockError_(code, gps, loc) {
     OUTSIDE_AREA: 'อยู่ห่างร้าน ' + fmtDistance_(gps.distance) + ' ต้องอยู่ที่ร้านจึงจะลงเวลาได้',
     GPS_POOR: 'GPS ยังไม่แม่นพอ (คลาดเคลื่อน ±' + fmtDistance_(loc ? loc.accuracy : null) + ') ลองออกมาใกล้หน้าร้าน แล้วกดใหม่ ถ้าเป็น iPhone ให้เปิด "ตำแหน่งที่แม่นยำ" ของ LINE',
     GPS_DENIED: 'ยังไม่ได้อนุญาตให้ LINE ใช้ตำแหน่ง',
-    NEED_QR: 'ต้องสแกน QR ที่ร้านก่อนเช็กอิน',
+    NEED_QR: 'ต้องสแกน QR ที่ร้านก่อนเข้างาน',
     QR_INVALID: 'QR นี้ใช้ไม่ได้แล้ว ให้สแกน QR ที่ติดอยู่ที่ร้าน'
-  }[code] || 'เช็กอินไม่ได้';
+  }[code] || 'เข้างานไม่ได้';
   return new AppError(code, msg, code === 'GPS_DENIED' || code === 'GPS_POOR' ? 'gps_help' : 'adjust');
 }
 

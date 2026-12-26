@@ -295,7 +295,7 @@ function menuResetBinding() {
     var emps = selectedEmployeeRows_();
     if (!emps.length) return alert_('เลือกแถวพนักงานในแท็บ Employees ก่อน');
     if (!confirm_('รีเซ็ตการผูก LINE ของ ' + emps.map(function (e) { return e.name; }).join(', ') +
-      '?\nคนนี้จะเช็กอินไม่ได้จนกว่าจะผูกใหม่ด้วยรหัสเชิญ')) return;
+      '?\nคนนี้จะเข้างานไม่ได้จนกว่าจะผูกใหม่ด้วยรหัสเชิญ')) return;
     emps.forEach(function (e) {
       if (e.line_user_id) { try { linkRichMenuForRole_(e.line_user_id, 'staff'); } catch (x) { /* ignore */ } }
       updateRow_('Employees', e._row, { line_user_id: '', bound_at: '', consent_at: '' });

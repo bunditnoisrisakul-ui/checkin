@@ -123,7 +123,7 @@ function dayInfo_(shift, dateS, holidays) {
 }
 
 /**
- * วันทำงานของการเช็กอิน: เลือกกะ (เมื่อวาน / วันนี้ / พรุ่งนี้) ที่ now อยู่ในช่วง
+ * วันทำงานของการเข้างาน: เลือกกะ (เมื่อวาน / วันนี้ / พรุ่งนี้) ที่ now อยู่ในช่วง
  * [เริ่มกะ - windowMin, เลิกกะ] โดยเลือกกะที่เริ่มทีหลังสุด ถ้าไม่มีให้ถือเป็นวันนี้
  */
 function pickWorkDateForIn_(shift, now, windowMin) {
@@ -136,7 +136,7 @@ function pickWorkDateForIn_(shift, now, windowMin) {
   return today;
 }
 
-/** วันทำงานของการเช็กเอาท์ที่ไม่มีขาเข้า: กะที่เริ่มแล้วและยังไม่เลยเวลาเลิก + 6 ชม. */
+/** วันทำงานของการออกงานที่ไม่มีขาเข้า: กะที่เริ่มแล้วและยังไม่เลยเวลาเลิก + 6 ชม. */
 function pickWorkDateForOut_(shift, now) {
   var today = dateStr_(now);
   var cands = [today, addDays_(today, -1)];
@@ -345,7 +345,7 @@ function allowedKinds_(ss) {
   return ss.breakTaken ? ['out'] : ['break_out', 'out'];
 }
 
-var KIND_LABEL = { in: 'เช็กอิน', out: 'เช็กเอาท์', break_out: 'ออกพัก', break_in: 'กลับจากพัก' };
+var KIND_LABEL = { in: 'เข้างาน', out: 'ออกงาน', break_out: 'ออกพัก', break_in: 'กลับจากพัก' };
 
 /* ---------- สรุปรายวัน ---------- */
 

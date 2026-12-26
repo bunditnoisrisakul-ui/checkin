@@ -1,6 +1,6 @@
 /**
  * Triggers.gs — งานตั้งเวลา
- *   ทุก 15 นาที : เตือนยังไม่เข้างาน / ลืมเช็กเอาท์
+ *   ทุก 15 นาที : เตือนยังไม่เข้างาน / ลืมกดออกงาน
  *   ทุกชั่วโมง  : เตือนผู้อนุมัติถ้ามีคำขอค้าง
  *   จันทร์ 08:xx : สรุปสัปดาห์ให้ผู้อนุมัติ
  *   ทุกวัน 03:xx : ลบพิกัด/ไฟล์ที่เกินระยะเก็บ + แจ้ง error ให้คนดูแลระบบ
@@ -42,17 +42,17 @@ function cronQuarter() {
         var allow = allowedBreakMin_(shift, s);
         var back = new Date(ss.breakOutEv.ts.getTime() + allow * 60000);
         if (now >= back && onceKey_('rbrk_' + emp.emp_code + '_' + ss.workDate)) {
-          pushText_(emp.line_user_id, '⏰ หมดเวลาพักแล้ว (ออกพัก ' + timeStr_(ss.breakOutEv.ts) + ' · พักได้ ' + allow + ' นาที)\nกลับถึงร้านแล้วกด "กลับจากพัก" ด้วยนะ', 'normal');
+          pushText_(emp.line_user_id, '⏰ ครบเวลาพัก ' + allow + ' นาทีแล้วค่ะ\nออกพักตั้งแต่ ' + timeStr_(ss.breakOutEv.ts) + ' น.\n\nถึงร้านแล้ว อย่าลืมกด "กลับจากพัก" นะคะ', 'normal');
         }
       }
 
-      // ลืมเช็กเอาท์
+      // ลืมกดออกงาน
       if (open && s.remind_missing_out_min > 0) {
         var w = shiftWindow_(shift, open.workDate);
         var due = new Date(w.end.getTime() + s.remind_missing_out_min * 60000);
         if (now >= due && now < new Date(w.end.getTime() + 4 * 3600000) &&
             onceKey_('rout_' + emp.emp_code + '_' + open.workDate)) {
-          pushText_(emp.line_user_id, '⏰ ลืมเช็กเอาท์หรือเปล่า? เลิกกะ ' + shift.end + ' แล้ว\nกดเมนู "เข้า/ออกงาน" เพื่อเช็กเอาท์ หรือถ้ากลับไปแล้ว ขอแก้เวลาได้ที่ "ประวัติของฉัน"', 'normal');
+          pushText_(emp.line_user_id, '⏰ ลืมกดออกงานหรือเปล่าคะ\nเลิกงานตั้งแต่ ' + shift.end + ' น. แล้ว\n\nยังอยู่ร้าน: กดเมนู "เข้า/ออกงาน"\nกลับบ้านแล้ว: กดเมนู "ประวัติของฉัน" เพื่อขอแก้เวลา', 'normal');
         }
       }
 
@@ -66,7 +66,7 @@ function cronQuarter() {
         var hasIn = log.some(function (e) { return e.emp_code === emp.emp_code && e.work_date === today; });
         if (!hasIn && now >= new Date(ws.getTime() + 15 * 60000) && now < new Date(ws.getTime() + 60 * 60000) &&
             onceKey_('rin_' + emp.emp_code + '_' + today)) {
-          pushText_(emp.line_user_id, '👋 วันนี้ยังไม่ได้เช็กอิน (เข้ากะ ' + shift.start + ')\nถ้ามาถึงร้านแล้ว สแกน QR ที่ร้านได้เลย', 'low');
+          pushText_(emp.line_user_id, '👋 วันนี้ยังไม่ได้กดเข้างานค่ะ\n\nถึงร้านแล้ว กดเมนู "เข้า/ออกงาน" ได้เลย', 'low');
         }
       }
     });
@@ -84,9 +84,9 @@ function cronHourly() {
     var hour = bkkParts_(now).hh;
     if (hour < 9 || hour > 20) return;
     if (!onceKey_('rpend_' + dateStr_(now), 21600)) return; // เตือนรวมทุก 6 ชม. ในช่วง 09–20 น.
-    notifyApprovers_('📌 มีคำขอรออนุมัติเกิน ' + s.request_remind_hr + ' ชม. ' + old.length + ' รายการ\n' +
+    notifyApprovers_('📌 มี ' + old.length + ' คำขอรออนุมัติ\n\n' +
       old.slice(0, 5).map(function (p) { return '• ' + p.name + ': ' + p.title; }).join('\n') +
-      '\nเปิดเมนู "ทีมวันนี้" เพื่อดูทั้งหมด', 'normal');
+      '\n\nกดเมนู "ทีมวันนี้" เพื่อดูและอนุมัติ', 'normal');
   });
 }
 
@@ -107,14 +107,14 @@ function cronWeekly() {
         if (r.flags.length) flag++;
       });
       var parts = [];
-      if (late) parts.push('สาย ' + late);
-      if (absent) parts.push('ขาด ' + absent);
-      if (miss) parts.push('ลืมกด ' + miss);
-      if (flag) parts.push('ติดธง ' + flag);
+      if (late) parts.push('สาย ' + late + ' วัน');
+      if (absent) parts.push('ขาด ' + absent + ' วัน');
+      if (miss) parts.push('ลืมกดเวลา ' + miss + ' วัน');
+      if (flag) parts.push('ต้องตรวจ ' + flag + ' วัน');
       if (parts.length) lines.push('• ' + displayName_(e) + ': ' + parts.join(', '));
     });
-    notifyApprovers_('📊 สรุปสัปดาห์ ' + fmtDateTh_(from) + ' – ' + fmtDateTh_(to) + '\n' +
-      (lines.length ? lines.join('\n') : 'ทุกคนมาตรงเวลา ไม่มีรายการผิดปกติ 🎉'), 'normal');
+    notifyApprovers_('📊 สรุปสัปดาห์ที่แล้ว\n' + fmtDateTh_(from) + ' – ' + fmtDateTh_(to) + '\n\n' +
+      (lines.length ? lines.join('\n') : 'ทุกคนมาตรงเวลาครบทุกวัน 🎉'), 'normal');
   });
 }
 

@@ -195,7 +195,7 @@ function apiLeaveCancel_(data, ctx) {
     var wasApproved = l.status === 'approved';
     updateRow_('Leaves', l._row, { status: 'cancelled', decided_at: tsStr_(new Date()), decision_note: 'ผู้ขอยกเลิกเอง' });
     if (wasApproved && ctx.emp.role !== 'approver') {
-      notifyApprovers_('↩️ ' + displayName_(ctx.emp) + ' ยกเลิกใบลา ' + fmtRange_(l.start_date, l.end_date, l.half) + ' (คืนยอดแล้ว)', 'normal');
+      notifyApprovers_('↩️ ' + displayName_(ctx.emp) + '\nยกเลิกวันลา ' + fmtRange_(l.start_date, l.end_date, l.half) + ' แล้ว', 'normal');
     }
     return { leave_id: l.leave_id, status: 'cancelled' };
   });
@@ -318,10 +318,10 @@ function apiApproveDecide_(data, ctx) {
     var emp = empByCode_(req.emp_code);
     if (emp && emp.line_user_id) {
       var what = req.kind === 'leave'
-        ? 'ใบลา ' + fmtRange_(req.row.start_date, req.row.end_date, req.row.half)
+        ? 'ลา ' + fmtRange_(req.row.start_date, req.row.end_date, req.row.half)
         : ADJ_LABEL[req.row.action] + ' ' + fmtDateTh_(req.row.work_date) + ' ' + req.row.time;
-      pushText_(emp.line_user_id, (decision === 'approved' ? '✅ อนุมัติแล้ว: ' : '❌ ไม่อนุมัติ: ') + what +
-        (note ? '\nหมายเหตุ: ' + note : ''), 'normal');
+      pushText_(emp.line_user_id, (decision === 'approved' ? '✅ อนุมัติแล้ว\n' : '❌ ไม่อนุมัติ\n') + what +
+        (note ? '\n' + (decision === 'approved' ? 'หมายเหตุ: ' : 'เหตุผล: ') + note : ''), 'normal');
     }
     return { id: data.id, status: decision };
   });
