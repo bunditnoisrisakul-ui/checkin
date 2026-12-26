@@ -345,7 +345,7 @@ function allowedKinds_(ss) {
   return ss.breakTaken ? ['out'] : ['break_out', 'out'];
 }
 
-var KIND_LABEL = { in: 'เข้างาน', out: 'ออกงาน', break_out: 'ออกพัก', break_in: 'กลับจากพัก' };
+var KIND_LABEL = { in: 'เข้างาน', out: 'ออกงาน', break_out: 'ออกไปพักเที่ยง', break_in: 'กลับจากพักเที่ยง' };
 
 /* ---------- สรุปรายวัน ---------- */
 
@@ -410,7 +410,7 @@ function computeDay_(p) {
   var full = null, halfL = null;
   leaves.forEach(function (l) { if (l.half === 'am' || l.half === 'pm') halfL = l; else full = l; });
 
-  // พักเที่ยง: ออกพักครั้งแรก กับกลับจากพักครั้งแรกหลังจากนั้น
+  // พักเที่ยง: ออกไปพักเที่ยงครั้งแรก กับกลับจากพักเที่ยงครั้งแรกหลังจากนั้น
   var bOut = minOf(bOuts), bIn = null;
   if (bOut) bIn = minOf(bIns.filter(function (t) { return t > bOut; }));
   var allowedBreak = (shift ? shift.break_min || 0 : 0) + (s.break_grace_min || 0);
@@ -442,7 +442,7 @@ function computeDay_(p) {
     r.early_leave_min = Math.floor((expEnd - lastOut) / 60000);
   }
   if (firstIn && lastOut) {
-    // ออกพักแล้วไม่กลับ แต่มีเวลาออก → นับงานถึงตอนออกพัก
+    // ออกไปพักเที่ยงแล้วไม่กลับ แต่มีเวลาออก → นับงานถึงตอนออกไปพักเที่ยง
     var workEnd = bOut && !bIn && bOut < lastOut ? bOut : lastOut;
     var spanH = (workEnd - firstIn) / 3600000;
     var brk;

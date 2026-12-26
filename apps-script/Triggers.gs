@@ -42,7 +42,7 @@ function cronQuarter() {
         var allow = allowedBreakMin_(shift, s);
         var back = new Date(ss.breakOutEv.ts.getTime() + allow * 60000);
         if (now >= back && onceKey_('rbrk_' + emp.emp_code + '_' + ss.workDate)) {
-          pushText_(emp.line_user_id, '⏰ ครบเวลาพัก ' + allow + ' นาทีแล้วค่ะ\nออกพักตั้งแต่ ' + timeStr_(ss.breakOutEv.ts) + ' น.\n\nถึงร้านแล้ว อย่าลืมกด "กลับจากพัก" นะคะ', 'normal');
+          pushText_(emp.line_user_id, '⏰ ครบเวลาพัก ' + allow + ' นาทีแล้วค่ะ\nออกไปพักเที่ยงตั้งแต่ ' + timeStr_(ss.breakOutEv.ts) + ' น.\n\nถึงร้านแล้ว อย่าลืมกด "กลับจากพักเที่ยง" นะคะ', 'normal');
         }
       }
 

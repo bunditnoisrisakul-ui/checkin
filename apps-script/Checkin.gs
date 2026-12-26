@@ -156,7 +156,7 @@ function apiCheckin_(data, ctx) {
     if (!KIND_LABEL[kind]) throw new AppError('BAD_REQUEST', 'คำสั่งไม่ถูกต้อง');
     if (allowed.indexOf(kind) < 0) {
       var why = ss.state === 'off' ? 'ยังไม่ได้กดเข้างาน'
-        : ss.state === 'on_break' ? 'ตอนนี้พักอยู่ (ออกพักเมื่อ ' + timeStr_(ss.breakOutEv.ts) + ')'
+        : ss.state === 'on_break' ? 'ตอนนี้พักอยู่ (ออกไปพักเที่ยงเมื่อ ' + timeStr_(ss.breakOutEv.ts) + ')'
         : kind === 'break_out' ? 'วันนี้พักไปแล้ว' : 'คุณกดเข้างานไปแล้วเมื่อ ' + timeStr_(ss.inEv ? ss.inEv.ts : ss.last.ts);
       throw new AppError('STATE_CHANGED', why, null, { state: ss.state, allowed: allowed });
     }
@@ -189,7 +189,7 @@ function apiCheckin_(data, ctx) {
       : { lat: Number(data.lat), lng: Number(data.lng), accuracy: Number(data.accuracy) };
     var site = s.site;
     if (kind === 'break_in' && s.break_in_radius_m > 0 && s.break_in_radius_m < site.radius_m) {
-      site = { lat: site.lat, lng: site.lng, radius_m: s.break_in_radius_m }; // กลับจากพักต้องอยู่ในร้านจริง
+      site = { lat: site.lat, lng: site.lng, radius_m: s.break_in_radius_m }; // กลับจากพักเที่ยงต้องอยู่ในร้านจริง
     }
     var gps = gpsStatus_(loc, site, s.max_accuracy_m);
     var dec = decide_(qr, gps.status, s);
