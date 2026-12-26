@@ -1,6 +1,7 @@
 /**
  * Triggers.gs — งานตั้งเวลา
  *   ทุก 15 นาที : เตือนยังไม่เข้างาน / ลืมกดออกงาน
+ *                 + สรุป "เข้างานวันนี้" ให้ผู้อนุมัติ (รอบแรกหลัง daily_summary_time)
  *   ทุกชั่วโมง  : เตือนผู้อนุมัติถ้ามีคำขอค้าง
  *   จันทร์ 08:xx : สรุปสัปดาห์ให้ผู้อนุมัติ
  *   ทุกวัน 03:xx : ลบพิกัด/ไฟล์ที่เกินระยะเก็บ + แจ้ง error ให้คนดูแลระบบ
@@ -26,6 +27,7 @@ function onceKey_(key, ttlSec) {
 }
 
 function cronQuarter() {
+  runSafe_('dailySummary', sendDailySummary_);
   runSafe_('cronQuarter', function () {
     var s = getSettings_(), now = new Date(), shifts = getShifts_(), holidays = getHolidays_();
     var log = readLog_(LOG_TAIL_ROWS);
@@ -71,6 +73,42 @@ function cronQuarter() {
       }
     });
   });
+}
+
+/** ส่งสรุปวันละครั้ง ในรอบแรกหลังเวลาที่ตั้งไว้ (ช้าสุดไม่เกิน 1 ชม.) */
+function sendDailySummary_() {
+  var s = getSettings_(), now = new Date(), today = dateStr_(now);
+  if (!s.daily_summary_time) return;
+  var due = at_(today, s.daily_summary_time);
+  if (now < due || now >= new Date(due.getTime() + 3600000)) return;
+  var text = dailySummaryText_(today);
+  if (!text || !onceKey_('dsum_' + today)) return;
+  notifyApprovers_(text, 'normal');
+}
+
+/** '' = วันนี้ไม่มีใครต้องมา (ร้านปิด / ยังไม่เริ่มใช้ระบบ) */
+function dailySummaryText_(today) {
+  var days = computeRange_({ from: today, to: today, logTail: LOG_TAIL_ROWS });
+  var came = [], missing = [], away = [];
+  getEmployees_().forEach(function (e) {
+    var r = (days[e.emp_code] || {})[today];
+    if (e.status !== 'active' || !r) return;
+    var name = e.nickname || e.name;
+    if (r.first_in) {
+      came.push({ t: r.first_in.getTime(), line: (r.late_min > 0 ? '🟠 ' : '✅ ') + name + ' ' + timeStr_(r.first_in) +
+        (r.late_min > 0 ? ' (สาย ' + r.late_min + ' นาที)' : '') });
+    } else if (r.code === 'leave') {
+      away.push('🏖 ' + name + ' ' + r.leave_name);
+    } else if (r.code === 'half') {
+      away.push('🏖 ' + name + ' ' + r.leave_name + ' (ครึ่งเช้า)');
+    } else if (e.role !== 'approver' && (r.code === 'not_yet' || r.code === 'absent')) {
+      missing.push('❌ ' + name + ' ยังไม่เข้า'); // ผู้อนุมัติที่ไม่ได้ลงเวลาเอง ไม่ต้องขึ้นว่ายังไม่เข้า
+    }
+  });
+  came.sort(function (a, b) { return a.t - b.t; });
+  var lines = came.map(function (c) { return c.line; }).concat(missing, away);
+  return lines.length ? '📋 เข้างานวันนี้ ' + fmtDateTh_(today) + '\n\n' + lines.join('\n') +
+    '\n\nดูล่าสุดได้ที่เมนู "ทีมวันนี้"' : '';
 }
 
 function cronHourly() {
