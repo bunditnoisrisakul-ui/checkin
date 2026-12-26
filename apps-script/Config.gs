@@ -104,10 +104,20 @@ function header_(name) {
  */
 function readTable_(name, opts) {
   opts = opts || {};
-  var sh = sheet_(name), last = sh.getLastRow(), hdr = header_(name);
-  if (last < 2) return [];
-  var start = opts.tail ? Math.max(2, last - opts.tail + 1) : 2;
-  var vals = sh.getRange(start, 1, last - start + 1, hdr.length).getDisplayValues();
+  var hit = cachedRows_(name);
+  if (hit) return hit;
+  var sh = sheet_(name), last = sh.getLastRow();
+  if (last < 2) { rememberRows_(name, []); return []; }
+  var start, vals, hdr;
+  if (opts.tail && last - 1 > opts.tail) {
+    hdr = header_(name);
+    start = last - opts.tail + 1;
+    vals = sh.getRange(start, 1, last - start + 1, hdr.length).getDisplayValues();
+  } else { // อ่านหัวตารางกับข้อมูลในครั้งเดียว
+    vals = sh.getRange(1, 1, last, sh.getLastColumn()).getDisplayValues();
+    hdr = _headerCache[name] = vals.shift().map(String);
+    start = 2;
+  }
   var out = [];
   for (var i = 0; i < vals.length; i++) {
     if (vals[i].join('') === '') continue; // ข้ามเฉพาะแถวว่างทั้งแถว (แถวที่ admin กรอกเองอาจไม่มี id)
@@ -115,7 +125,43 @@ function readTable_(name, opts) {
     for (var j = 0; j < hdr.length; j++) o[hdr[j]] = String(vals[i][j]).trim();
     out.push(o);
   }
+  rememberRows_(name, out);
   return out;
+}
+
+/* ---------- จำแท็บที่ไม่ค่อยเปลี่ยน (ให้หน้าในมือถือโหลดเร็วขึ้น) ----------
+ * ใช้เฉพาะคำขอจากหน้า LIFF (เปิดด้วย _useCache ใน doPost) เมนูในชีต งานตั้งเวลา และการผูกบัญชีอ่านสดเสมอ
+ * ล้างทันทีเมื่อแก้ในชีต (onEdit) หรือสคริปต์เขียนแท็บนั้น ถ้าพลาดทั้งสองทาง หมดอายุเองใน 5 นาที
+ * เวลาเข้า–ออก ใบลา และคำขอแก้เวลา ไม่ถูกจำ */
+var CACHED_TABS = ['Settings', 'Employees', 'Shifts', 'Holidays', 'LeaveTypes'];
+var CACHE_SEC = 300;
+var _useCache = false, _cached = null;
+
+function cacheKey_(name) { return 'tab1_' + name; }
+
+function cachedRows_(name) {
+  if (!_useCache || CACHED_TABS.indexOf(name) < 0) return null;
+  if (!_cached) {
+    try { _cached = CacheService.getScriptCache().getAll(CACHED_TABS.map(cacheKey_)) || {}; } catch (e) { _cached = {}; }
+  }
+  var v = _cached[cacheKey_(name)];
+  return v ? JSON.parse(v) : null;
+}
+
+function rememberRows_(name, rows) {
+  if (!_useCache || CACHED_TABS.indexOf(name) < 0) return;
+  try { CacheService.getScriptCache().put(cacheKey_(name), JSON.stringify(rows), CACHE_SEC); } catch (e) { /* ใหญ่เกินแคช: อ่านสดต่อไป */ }
+}
+
+function forgetRows_(name) {
+  if (CACHED_TABS.indexOf(name) < 0) return;
+  if (_cached) delete _cached[cacheKey_(name)];
+  try { CacheService.getScriptCache().remove(cacheKey_(name)); } catch (e) { /* หมดอายุเอง */ }
+}
+
+/** แก้ค่าในชีตด้วยมือ → ใช้ค่าใหม่ทันที */
+function onEdit(e) {
+  try { forgetRows_(e.range.getSheet().getName()); } catch (x) { /* หมดอายุเอง */ }
 }
 
 function toRow_(name, obj) {
@@ -142,6 +188,7 @@ function writeNewRow_(name, vals) {
   var rng = sh.getRange(row, 1, 1, hdr.length);
   rng.setNumberFormats([hdr.map(function (h) { return text.indexOf(h) >= 0 ? '@' : 'General'; })]);
   rng.setValues([full]);
+  forgetRows_(name);
 }
 
 /** แก้เฉพาะคอลัมน์ที่ส่งมา */
@@ -154,6 +201,7 @@ function updateRow_(name, rowNum, patch) {
     if (j >= 0) cur[j] = patch[k] === null || patch[k] === undefined ? '' : String(patch[k]);
   });
   rng.setValues([cur]);
+  forgetRows_(name);
 }
 
 /* ---------- Script Properties ---------- */
@@ -173,7 +221,7 @@ var _settings = null;
 
 function getSettings_() {
   if (_settings) return _settings;
-  var raw = {};
+  var raw = {}, known = !!cachedRows_('Settings'); // เคยตรวจแล้ว ไม่ต้องเทียบค่าสำรองซ้ำ
   try {
     readTable_('Settings').forEach(function (r) { raw[r.key] = r.value; });
   } catch (e) { raw = null; }
@@ -186,7 +234,7 @@ function getSettings_() {
     throw new AppError('CONFIG', 'การตั้งค่าในชีตไม่ถูกต้อง: ' + errs[0]);
   }
   var json = JSON.stringify(s);
-  if (prop_('LAST_GOOD_SETTINGS') !== json) setProp_('LAST_GOOD_SETTINGS', json);
+  if (!known && prop_('LAST_GOOD_SETTINGS') !== json) setProp_('LAST_GOOD_SETTINGS', json);
   _settings = s;
   return s;
 }
@@ -261,7 +309,7 @@ function memo_(key, fn) {
   if (!(key in _memo)) _memo[key] = fn();
   return _memo[key];
 }
-function clearMemo_() { _memo = {}; _settings = null; _headerCache = {}; }
+function clearMemo_() { _memo = {}; _settings = null; _headerCache = {}; _cached = null; }
 
 function getShifts_() { return memo_('shifts', readShifts_); }
 function getHolidays_() { return memo_('holidays', readHolidays_); }

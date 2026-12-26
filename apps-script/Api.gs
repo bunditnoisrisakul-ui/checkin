@@ -36,6 +36,7 @@ function doPost(e) {
     action = String(body.action || '');
     var handler = Object.prototype.hasOwnProperty.call(routes_(), action) ? routes_()[action] : null;
     if (!handler) throw new AppError('BAD_ACTION', 'ไม่รู้จักคำสั่งนี้');
+    _useCache = action !== 'bind'; // ผูกบัญชีต้องเห็นรหัสเชิญล่าสุดเสมอ
     var sub = verifyIdToken_(body.idToken);
     rateLimit_(sub);
     var ctx = { sub: sub, ref: ref, requestId: String(body.requestId || ''), ua: String(body.ua || '').slice(0, 300) };
@@ -58,6 +59,22 @@ function doPost(e) {
 /** เปิด URL ของ Web app ในเบราว์เซอร์เพื่อเช็กว่า deploy แล้ว */
 function doGet() {
   return ContentService.createTextOutput('ระบบเข้างาน: ทำงานปกติ');
+}
+
+/** วัดความเร็วเปิดหน้าลงเวลา: กด Run ในหน้า Apps Script แล้วดู Execution log (ไม่บันทึกอะไร) */
+function speedTest() {
+  var emp = getEmployees_().filter(function (e) { return e.status === 'active'; })[0];
+  if (!emp) return console.log('ยังไม่มีพนักงาน');
+  var run = function (label, cache) {
+    _useCache = cache; clearMemo_();
+    var t = Date.now();
+    getEmployees_(); var a = Date.now();
+    getSettings_(); getShifts_(); getHolidays_(); var b = Date.now();
+    readLog_(LOG_TAIL_ROWS); var c = Date.now();
+    apiStatus_({}, { emp: emp });
+    console.log(label + ': พนักงาน ' + (a - t) + ' + ตั้งค่า ' + (b - a) + ' + เวลาเข้าออก ' + (c - b) + ' + สรุปหน้า ' + (Date.now() - c) + ' ms');
+  };
+  run('อ่านสด', false); run('เติมแคช', true); run('ใช้แคช', true); run('ใช้แคช', true);
 }
 
 /* ---------- ตัวตน ---------- */
@@ -106,6 +123,7 @@ function findEmpByLine_(sub) {
 
 function requireEmp_(sub) {
   var emp = findEmpByLine_(sub);
+  if (!emp && _useCache) { forgetRows_('Employees'); delete _memo.employees; emp = findEmpByLine_(sub); } // เผื่อเพิ่งผูกบัญชี
   if (!emp) throw new AppError('NOT_BOUND', 'ยังไม่ได้ผูกบัญชีพนักงาน', 'bind');
   if (emp.status !== 'active') throw new AppError('INACTIVE', 'บัญชีนี้ปิดการใช้งานแล้ว ติดต่อร้าน');
   return emp;
