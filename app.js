@@ -767,7 +767,7 @@
         var brk = !d || !d.breakStart ? ''
           : d.code === 'on_break' ? 'พักตั้งแต่ ' + d.breakStart + ' (' + d.breakNowMin + ' นาที' + (d.breakOver ? ' · เกิน ' + d.breakOver : '') + ')'
           : 'พัก ' + d.breakStart + '–' + (d.breakEnd || '…') + (d.breakMin !== null ? ' (' + d.breakMin + ' นาที)' : '');
-        var parts = !d ? ['ยังไม่เริ่มใช้ระบบ'] : [d.in ? 'เข้า ' + d.in : '', brk, d.out ? 'ออก ' + d.out : '', d.lateMin ? 'สาย ' + d.lateMin + ' น.' : ''];
+        var parts = !d ? ['ยังไม่เริ่มใช้ระบบ'] : [d.in ? 'เข้า ' + d.in : '', brk, d.out ? 'ออก ' + d.out : '', d.lateMin ? 'สาย ' + d.lateMin + ' นาที' : ''];
         if (!m.bound) parts.push('ยังไม่ผูก LINE');
         var info = parts.filter(String).join(' · ');
         return '<li><div class="row"><span><b>' + esc(m.name) + '</b>' + (info ? '<br><small>' + info + '</small>' : '') + '</span><span>' + (d ? chip(d.status, CODE_CHIP[d.code]) : '') +
