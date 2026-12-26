@@ -186,5 +186,9 @@ function logError_(ref, action, empCode, err) {
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) throw new AppError('BUSY', 'มีคนกดพร้อมกันหลายคน ลองใหม่อีกครั้ง');
-  try { return fn(); } finally { lock.releaseLock(); }
+  try {
+    var out = fn();
+    SpreadsheetApp.flush(); // เขียนลงชีตให้เสร็จก่อนปล่อยคิวให้คนถัดไป
+    return out;
+  } finally { lock.releaseLock(); }
 }

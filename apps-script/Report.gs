@@ -104,9 +104,11 @@ function buildMonthlyReport_(ym) {
 
   var r1 = r0 + sumRows.length + 3;
   sh.getRange(r1, 1).setValue('รายวัน').setFontWeight('bold');
+  // ตั้งเป็นข้อความก่อนเขียน กันวันที่/เวลาถูกแปลงรูปแบบ
+  sh.getRange(r1 + 1, 1, daily.length, 2).setNumberFormat('@');
+  sh.getRange(r1 + 1, 5, daily.length, 4).setNumberFormat('@');
   sh.getRange(r1 + 1, 1, daily.length, daily[0].length).setValues(daily);
   styleHeader_(sh.getRange(r1 + 1, 1, 1, daily[0].length));
-  sh.getRange(r1 + 2, 1, Math.max(1, daily.length - 1), 2).setNumberFormat('@');
 
   sh.getDataRange().setFontFamily(REPORT_FONT);
   sh.autoResizeColumns(1, Math.max(sumHead.length, daily[0].length));

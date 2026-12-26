@@ -125,7 +125,22 @@ function toRow_(name, obj) {
 }
 
 function appendRow_(name, obj) {
-  sheet_(name).appendRow(toRow_(name, obj));
+  writeNewRow_(name, toRow_(name, obj));
+}
+
+/**
+ * เพิ่มแถวใหม่โดยตั้งรูปแบบเซลล์ก่อนเขียน
+ * ห้ามใช้ sheet.appendRow() เพราะ Google จะแปลง '08:00' เป็นเวลา และ '2026-12-09' เป็นวันที่
+ * แม้คอลัมน์ตั้งเป็น Plain text ไว้แล้ว
+ */
+function writeNewRow_(name, vals) {
+  var sh = sheet_(name), hdr = header_(name), text = TEXT_COLS[name] || [];
+  var row = sh.getLastRow() + 1;
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 500);
+  var full = hdr.map(function (h, i) { return vals[i] === undefined ? '' : vals[i]; });
+  var rng = sh.getRange(row, 1, 1, hdr.length);
+  rng.setNumberFormats([hdr.map(function (h) { return text.indexOf(h) >= 0 ? '@' : 'General'; })]);
+  rng.setValues([full]);
 }
 
 /** แก้เฉพาะคอลัมน์ที่ส่งมา */

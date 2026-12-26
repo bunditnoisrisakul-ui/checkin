@@ -82,17 +82,16 @@ function ensureSheet_(ss, name) {
 function seedDefaults_() {
   var sh = ss_().getSheetByName('Settings');
   var have = readTable_('Settings').map(function (r) { return r.key; });
-  DEFAULT_SETTINGS.forEach(function (row) { if (have.indexOf(row[0]) < 0) sh.appendRow(row); });
+  DEFAULT_SETTINGS.forEach(function (row) { if (have.indexOf(row[0]) < 0) writeNewRow_('Settings', row); });
   sh.setColumnWidth(1, 190); sh.setColumnWidth(2, 260); sh.setColumnWidth(3, 520);
 
   if (!readTable_('Shifts').length) {
-    sheet_('Shifts').appendRow(['S1', 'กะร้าน', '08:00', '17:00', 'FALSE', 'MON,TUE,WED,THU,FRI,SAT,SUN', '60', '13:00']);
+    writeNewRow_('Shifts', ['S1', 'กะร้าน', '08:00', '17:00', 'FALSE', 'MON,TUE,WED,THU,FRI,SAT,SUN', '60', '13:00']);
   }
   if (!readTable_('LeaveTypes').length) {
-    var lt = sheet_('LeaveTypes');
     // ร้านนี้: ลาทุกประเภทไม่ได้รับค่าจ้าง จึงไม่จำกัดจำนวนวัน (quota ว่าง) ระบบนับให้ว่าลาไปกี่วัน
     [['sick', 'ลาป่วย', '', '0', '3', '2', 'TRUE', 'TRUE'],
-     ['personal', 'ลากิจ', '', '1', '0', '0', 'TRUE', 'TRUE']].forEach(function (r) { lt.appendRow(r); });
+     ['personal', 'ลากิจ', '', '1', '0', '0', 'TRUE', 'TRUE']].forEach(function (r) { writeNewRow_('LeaveTypes', r); });
   }
 }
 
