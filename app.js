@@ -185,17 +185,20 @@
     return new Promise(function (resolve) {
       if (!navigator.geolocation) { resolve({ denied: true }); return; }
       var best = null, done = false, id;
+      var stop = function () { if (id !== undefined) navigator.geolocation.clearWatch(id); };
       var finish = function (v) {
         if (done) return; done = true;
-        if (id !== undefined) navigator.geolocation.clearWatch(id);
+        // ยังไม่ได้ตำแหน่ง (เช่น กำลังอ่านหน้าต่างขออนุญาต) → หาต่ออีก 1 นาที ได้เมื่อไรค่อยแจ้งหน้าเว็บผ่าน onUpdate
+        if (v || best) stop(); else setTimeout(stop, 60000);
         resolve(v || best || { denied: false, none: true });
       };
       id = navigator.geolocation.watchPosition(function (p) {
         var fix = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
         if (!best || fix.accuracy < best.accuracy) { best = fix; onUpdate && onUpdate(best); }
-        if (best.accuracy <= 15) setTimeout(function () { finish(); }, 600);
+        if (best.accuracy <= 15) { if (done) stop(); else setTimeout(function () { finish(); }, 600); }
       }, function (err) {
-        if (err.code === 1) finish({ denied: true });
+        if (err.code !== 1) return;
+        if (done) { stop(); onUpdate && onUpdate({ denied: true }); } else finish({ denied: true });
       }, { enableHighAccuracy: true, maximumAge: 0, timeout: maxMs });
       setTimeout(function () { finish(); }, maxMs);
     });
@@ -244,7 +247,7 @@
     var state = { qr: q.get('t') || '', gps: null, gpsDone: false, st: null, busy: false, reqId: uuid() };
     loading('กำลังเตรียมหน้าเข้างาน…');
 
-    var gpsP = readGps(function (fix) { state.gps = fix; paintGps(); }, 6000).then(function (fix) {
+    var gpsP = readGps(function (fix) { state.gps = fix; paintGps(); if (state.gpsDone && !state.busy) paintButton(); }, 6000).then(function (fix) {
       state.gps = fix; state.gpsDone = true; paintGps(); paintButton();
     });
     api('status', { qrToken: state.qr }).then(function (st) {
@@ -329,6 +332,11 @@
         rows.push('<div class="chk ' + qc[0] + '">' + ICON.qr + '<span>' + qc[1] + '</span></div>');
       }
       el.innerHTML = rows.join('');
+      // บอกวิธีแก้ทันที ไม่ต้องรอให้กดแล้วไม่ผ่าน
+      var msg = $('#msg'), stuck = g && (g.denied || g.none), help = $('#gpsHelp');
+      if (stuck && msg && !msg.innerHTML) {
+        msg.innerHTML = '<div id="gpsHelp">' + gpsHelp() + '<button class="btn ghost" onclick="location.reload()">ลองใหม่</button></div>';
+      } else if (!stuck && help) { help.remove(); }
     }
 
     function breakClock() {
