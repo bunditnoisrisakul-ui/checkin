@@ -61,6 +61,8 @@ function cronQuarter() {
       // ยังไม่เข้างาน (สำคัญน้อยสุด)
       if (!open && s.remind_missing_in) {
         var today = dateStr_(now);
+        // ผูกบัญชีไว้ก่อนวันเริ่มใช้จริงได้ ยังไม่ต้องเตือน
+        if (today < [s.system_start_date, normDate_(emp.start_date)].filter(String).sort().pop()) return;
         if (!dayInfo_(shift, today, holidays).work) return;
         var lv = approvedLeavesOn_(leaves, types, emp.emp_code, today);
         if (lv.some(function (l) { return l.half === 'full'; })) return; // ลาเต็มวัน (ลาเช้า: เตือนหลังเวลาเริ่มครึ่งบ่าย)
