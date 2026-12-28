@@ -169,6 +169,8 @@
     var token = freshToken();
     if (!token && reloadOnce()) return new Promise(function () {});
     var body = { action: action, idToken: token, requestId: requestId || uuid(), ua: navigator.userAgent, data: data || {} };
+    var sendLang = I18N && action !== 'bind' ? I18N.toSend() : null;
+    if (sendLang) body.lang = sendLang;
     return fetch(CFG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // ไม่ให้เกิด CORS preflight
@@ -176,7 +178,12 @@
     }).then(function (r) { return r.json(); }, function () {
       var e = new Error('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); e.code = 'NETWORK'; throw e;
     }).then(function (j) {
-      if (j.ok) { sessionStorage.removeItem('reloaded'); return j.data; }
+      if (j.ok) {
+        sessionStorage.removeItem('reloaded');
+        if (I18N && action === 'bind') I18N.sent(null); // ผูกคนใหม่ ต้องบอกภาษาใหม่
+        else if (sendLang) I18N.sent(sendLang);
+        return j.data;
+      }
       if ((j.code === 'TOKEN_EXPIRED' || j.code === 'AUTH') && reloadOnce()) return new Promise(function () {});
       var e = new Error(j.message || 'เกิดข้อผิดพลาด');
       e.code = j.code; e.next = j.next; e.data = j.data;
@@ -489,7 +496,7 @@
       try {
         var ctx = liff.getContext && liff.getContext();
         if (!DEMO && ctx && ctx.type === 'utou') {
-          liff.sendMessages([{ type: 'text', text: chatText(r) }])
+          liff.sendMessages([{ type: 'text', text: I18N ? I18N.chat(chatText(r)) : chatText(r) }])
             .catch(function () { /* ส่งข้อความไม่ได้ไม่เป็นไร ตราประทับคือหลักฐานหลัก */ });
         }
       } catch (x) { /* ignore */ }
@@ -830,7 +837,7 @@
     closeModal();
     app.onclick = null;
     var p = params().get('p') || 'checkin';
-    if (I18N) I18N.page(!PAGES[p] || p === 'checkin' || p === 'bind');
+    if (I18N) I18N.page(p !== 'team' && p !== 'approve'); // หน้าของผู้อนุมัติเป็นไทยอย่างเดียว
     (PAGES[p] || pageCheckin)();
   }
 

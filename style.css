@@ -173,3 +173,5 @@ html[lang="my"] .btn.big { font-size: 23px; }
 .th-cap { font-family: Sarabun, sans-serif; line-height: 1.4; }
 .btn small.th-cap { font-size: 16px; opacity: 1; margin: 0; }
 html[lang="my"] .chip { white-space: normal; line-height: 1.5; }
+html[lang="my"] .row .chip { white-space: nowrap; }
+.types .th-cap, .seg .th-cap { display: block; color: inherit; opacity: .85; font-size: 14px; font-weight: 400; }
