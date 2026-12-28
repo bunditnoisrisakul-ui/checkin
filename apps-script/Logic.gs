@@ -338,6 +338,17 @@ function sessionState_(events, now, pairMaxHr) {
   };
 }
 
+/**
+ * กดเวลาออกโดยไม่มีเวลาเข้า แล้วค่อยกดเข้างานทีหลังในวันเดียวกัน = กดผิด (เช่น มาตอนเที่ยง)
+ * ไม่เอาเวลาออกนั้นมาคิด แต่ยังเก็บไว้ใน Log
+ */
+function dropMistakenOut_(events) {
+  return events.filter(function (e) {
+    return !(e.type === 'out' && splitList_(e.flags).indexOf('missing_in') >= 0 &&
+      events.some(function (x) { return x.type === 'in' && x.ts > e.ts; }));
+  });
+}
+
 /** ปุ่มที่กดได้ในแต่ละสถานะ */
 function allowedKinds_(ss) {
   if (ss.state === 'off') return ['in'];
@@ -385,7 +396,7 @@ function computeDay_(p) {
   var ins = [], outs = [], bOuts = [], bIns = [], flags = {};
 
   if (!voided) {
-    (p.events || []).forEach(function (e) {
+    dropMistakenOut_(p.events || []).forEach(function (e) {
       ({ in: ins, out: outs, break_out: bOuts, break_in: bIns }[e.type] || []).push(e.ts);
       splitList_(e.flags).forEach(function (f) { flags[f] = 1; });
     });

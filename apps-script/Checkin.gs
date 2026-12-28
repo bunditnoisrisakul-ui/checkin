@@ -90,7 +90,7 @@ function apiStatus_(data, ctx) {
   var open = ss.state !== 'off';
   var workDate = open ? ss.workDate : pickWorkDateForIn_(shift, now, s.checkin_window_min);
   var win = shiftWindow_(shift, workDate);
-  var today = log.filter(function (e) { return e.emp_code === emp.emp_code && e.work_date === workDate; })
+  var today = dropMistakenOut_(log.filter(function (e) { return e.emp_code === emp.emp_code && e.work_date === workDate; }))
     .sort(function (a, b) { return a.ts - b.ts; });
   var hasIn = today.some(function (e) { return e.type === 'in'; });
   var info = dayInfo_(shift, workDate, getHolidays_());
@@ -116,7 +116,8 @@ function apiStatus_(data, ctx) {
     breakSince: ss.breakOutEv ? timeStr_(ss.breakOutEv.ts) : null,
     breakSinceMs: ss.breakOutEv ? ss.breakOutEv.ts.getTime() : null,
     serverMs: now.getTime(),
-    suggestMissingIn: !open && !hasIn && now > new Date(win.start.getTime() + win.durMin * 30000),
+    suggestMissingIn: !open && !hasIn && now >= win.end,   // เลิกกะแล้วแต่ไม่มีเวลาเข้า → เสนอเวลาออก
+    noInYet: !open && !hasIn && now > new Date(win.start.getTime() + win.durMin * 30000),   // เลยครึ่งกะ: ปุ่มหลักยังเป็นเข้างาน
     events: today.map(function (e) {
       var o = { type: e.type, time: timeStr_(e.ts), result: e.result, flagText: flagText_(splitList_(e.flags)) };
       if (e.type === 'in') o.lateMin = lateMinutes_(e.ts, win.start, s.late_grace_min);
