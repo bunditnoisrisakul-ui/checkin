@@ -49,6 +49,11 @@ function pushText_(to, text, priority) {
   return push_(to, [{ type: 'text', text: text.slice(0, 4900) }], priority);
 }
 
+/** ข้อความถึงพนักงาน: คนที่เลือกภาษาพม่าได้พม่าก่อน แล้วตามด้วยไทย (คนอื่นจะได้ช่วยอ่านให้ได้) */
+function pushStaff_(emp, th, my, priority) {
+  return pushText_(emp.line_user_id, prop_('LANG_' + emp.emp_code) === 'my' ? my + '\n\n' + th : th, priority);
+}
+
 function approverIds_() {
   return getEmployees_().filter(function (e) { return e.role === 'approver' && e.status === 'active' && e.line_user_id; })
     .map(function (e) { return e.line_user_id; });

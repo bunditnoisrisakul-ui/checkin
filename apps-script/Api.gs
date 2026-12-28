@@ -43,6 +43,7 @@ function doPost(e) {
     if (action !== 'bind') {
       ctx.emp = requireEmp_(sub);
       empCode = ctx.emp.emp_code;
+      if (body.lang === 'my' || body.lang === 'th') setProp_('LANG_' + empCode, body.lang); // ส่งมาเฉพาะตอนเปลี่ยนภาษา
     }
     out = { ok: true, data: handler(body.data || {}, ctx) };
   } catch (err) {

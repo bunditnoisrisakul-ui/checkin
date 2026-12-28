@@ -320,8 +320,12 @@ function apiApproveDecide_(data, ctx) {
       var what = req.kind === 'leave'
         ? 'ลา ' + fmtRange_(req.row.start_date, req.row.end_date, req.row.half)
         : ADJ_LABEL[req.row.action] + ' ' + fmtDateTh_(req.row.work_date) + ' ' + req.row.time;
-      pushText_(emp.line_user_id, (decision === 'approved' ? '✅ อนุมัติแล้ว\n' : '❌ ไม่อนุมัติ\n') + what +
-        (note ? '\n' + (decision === 'approved' ? 'หมายเหตุ: ' : 'เหตุผล: ') + note : ''), 'normal');
+      var whatMy = req.kind === 'leave'
+        ? 'ခွင့် ' + fmtRangeMy_(req.row.start_date, req.row.end_date, req.row.half)
+        : ADJ_LABEL_MY[req.row.action] + ' ' + fmtRangeMy_(req.row.work_date, req.row.work_date) + ' ' + req.row.time;
+      pushStaff_(emp, (decision === 'approved' ? '✅ อนุมัติแล้ว\n' : '❌ ไม่อนุมัติ\n') + what +
+        (note ? '\n' + (decision === 'approved' ? 'หมายเหตุ: ' : 'เหตุผล: ') + note : ''),
+        (decision === 'approved' ? '✅ ခွင့်ပြုပြီး\n' : '❌ ခွင့်မပြုပါ\n') + whatMy, 'normal');
     }
     return { id: data.id, status: decision };
   });

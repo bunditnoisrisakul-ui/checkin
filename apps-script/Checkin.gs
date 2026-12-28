@@ -391,6 +391,15 @@ function pendingRequests_() {
 var ADJ_LABEL = { add_in: 'เพิ่มเวลาเข้า', add_out: 'เพิ่มเวลาออก', fix_in: 'แก้เวลาเข้า', fix_out: 'แก้เวลาออก',
                   void: 'ยกเลิกเวลาทั้งวัน', offsite: 'ทำงานนอกสถานที่' };
 
+var ADJ_LABEL_MY = { add_in: 'အလုပ်ဝင်ချိန် ထည့်ခြင်း', add_out: 'အလုပ်ဆင်းချိန် ထည့်ခြင်း', fix_in: 'အလုပ်ဝင်ချိန် ပြင်ခြင်း', fix_out: 'အလုပ်ဆင်းချိန် ပြင်ခြင်း',
+                     void: 'အချိန် ပယ်ဖျက်ခြင်း', offsite: 'ဆိုင်ပြင်ပ အလုပ်' };
+
+/** วันที่แบบ 28/12/2026 สำหรับข้อความภาษาพม่า */
+function fmtRangeMy_(start, end, half) {
+  var f = function (d) { return d.split('-').reverse().join('/'); };
+  return (start === end ? f(start) : f(start) + ' – ' + f(end)) + (half === 'am' ? ' (မနက်ပိုင်း)' : half === 'pm' ? ' (နေ့လယ်ပိုင်း)' : '');
+}
+
 var TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 function fmtDateTh_(d) {

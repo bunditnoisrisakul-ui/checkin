@@ -44,7 +44,8 @@ function cronQuarter() {
         var allow = allowedBreakMin_(shift, s);
         var back = new Date(ss.breakOutEv.ts.getTime() + allow * 60000);
         if (now >= back && onceKey_('rbrk_' + emp.emp_code + '_' + ss.workDate)) {
-          pushText_(emp.line_user_id, '⏰ ครบเวลาพัก ' + allow + ' นาทีแล้วค่ะ\nออกไปพักเที่ยงตั้งแต่ ' + timeStr_(ss.breakOutEv.ts) + ' น.\n\nถึงร้านแล้ว อย่าลืมกด "กลับจากพักเที่ยง" นะคะ', 'normal');
+          pushStaff_(emp, '⏰ ครบเวลาพัก ' + allow + ' นาทีแล้วค่ะ\nออกไปพักเที่ยงตั้งแต่ ' + timeStr_(ss.breakOutEv.ts) + ' น.\n\nถึงร้านแล้ว อย่าลืมกด "กลับจากพักเที่ยง" นะคะ',
+            '⏰ ထမင်းစားနားချိန် ' + allow + ' မိနစ် ပြည့်ပါပြီ\n' + timeStr_(ss.breakOutEv.ts) + ' မှာ စနားခဲ့သည်\n\nဆိုင်ပြန်ရောက်လျှင် "ထမင်းစားပြီး ပြန်ရောက်ပြီ" ကို နှိပ်ပါ', 'normal');
         }
       }
 
@@ -54,7 +55,8 @@ function cronQuarter() {
         var due = new Date(w.end.getTime() + s.remind_missing_out_min * 60000);
         if (now >= due && now < new Date(w.end.getTime() + 4 * 3600000) &&
             onceKey_('rout_' + emp.emp_code + '_' + open.workDate)) {
-          pushText_(emp.line_user_id, '⏰ ลืมกดออกงานหรือเปล่าคะ\nเลิกงานตั้งแต่ ' + shift.end + ' น. แล้ว\n\nยังอยู่ร้าน: กดเมนู "เข้า/ออกงาน"\nกลับบ้านแล้ว: กดเมนู "ประวัติของฉัน" เพื่อขอแก้เวลา', 'normal');
+          pushStaff_(emp, '⏰ ลืมกดออกงานหรือเปล่าคะ\nเลิกงานตั้งแต่ ' + shift.end + ' น. แล้ว\n\nยังอยู่ร้าน: กดเมนู "เข้า/ออกงาน"\nกลับบ้านแล้ว: กดเมนู "ประวัติของฉัน" เพื่อขอแก้เวลา',
+            '⏰ "အလုပ်ဆင်း" မနှိပ်ရသေးပါ\nအလုပ်ဆင်းချိန် ' + shift.end + '\n\nဆိုင်မှာ ရှိသေးလျှင် - မီနူး "အလုပ်ဝင် / ဆင်း" ကို နှိပ်ပါ\nအိမ်ပြန်ရောက်ပြီဆိုလျှင် - မီနူး "မှတ်တမ်း" မှာ အချိန်ပြင်ရန် တောင်းဆိုပါ', 'normal');
         }
       }
 
@@ -70,7 +72,8 @@ function cronQuarter() {
         var hasIn = log.some(function (e) { return e.emp_code === emp.emp_code && e.work_date === today; });
         if (!hasIn && now >= new Date(ws.getTime() + 15 * 60000) && now < new Date(ws.getTime() + 60 * 60000) &&
             onceKey_('rin_' + emp.emp_code + '_' + today)) {
-          pushText_(emp.line_user_id, '👋 วันนี้ยังไม่ได้กดเข้างานค่ะ\n\nถึงร้านแล้ว กดเมนู "เข้า/ออกงาน" ได้เลย', 'low');
+          pushStaff_(emp, '👋 วันนี้ยังไม่ได้กดเข้างานค่ะ\n\nถึงร้านแล้ว กดเมนู "เข้า/ออกงาน" ได้เลย',
+            '👋 ယနေ့ "အလုပ်ဝင်" မနှိပ်ရသေးပါ\n\nဆိုင်ရောက်လျှင် မီနူး "အလုပ်ဝင် / ဆင်း" ကို နှိပ်ပါ', 'low');
         }
       }
     });
