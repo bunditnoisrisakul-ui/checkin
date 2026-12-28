@@ -72,7 +72,7 @@
   });
 
   function chip(text, kind) { return '<span class="chip ' + (kind || '') + '">' + esc(text) + '</span>'; }
-  var CODE_CHIP = { on_break: 'a', ok: '', late: 'a', leave: 'n', half: 'n', off: 'n', closed: 'n', absent: 'r', missing_out: 'a',
+  var CODE_CHIP = { on_break: 'a', ok: '', late: 'a', leave: 'n', half: 'n', off: 'n', closed: 'n', half_absent: 'a', absent: 'r', missing_out: 'a',
                     missing_in: 'a', working: '', not_yet: 'a', upcoming: 'n', offsite: 'n', offday_work: 'a' };
 
   function showModal(html) {
@@ -287,7 +287,7 @@
       var inEv = ins[0] || null, outEv = st.state === 'off' && outs.length ? outs[outs.length - 1] : null;
       var boEv = bos[0] || null, biEv = bis[0] || null;
       var inChip = !inEv ? chip('ยังไม่เข้างาน', 'n')
-        : inEv.lateMin > 0 ? chip('สาย ' + inEv.lateMin + ' นาที', 'a')
+        : inEv.halfAbsent || inEv.lateMin > 0 ? (inEv.halfAbsent ? chip('ไม่มาครึ่งเช้า', 'a') : '') + (inEv.lateMin > 0 ? chip('สาย ' + inEv.lateMin + ' นาที', 'a') : '')
         : inEv.result === 'flagged' ? chip('รอตรวจ', 'a') : chip('ตรงเวลา');
       var outChip = outEv ? (outEv.earlyMin > 0 ? chip('ออกก่อน ' + outEv.earlyMin + ' นาที', 'a') : chip('บันทึกแล้ว', 'n'))
         : st.state === 'on_break' ? chip('พักอยู่', 'a') : st.state === 'working' ? chip('กำลังทำงาน') : '';
@@ -477,16 +477,17 @@
     function stamp(r) {
       var isIn = r.kind === 'in';
       var label = {
-        in: r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : 'ตรงเวลา',
+        in: r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : r.halfAbsent ? 'ช่วงบ่าย' : 'ตรงเวลา',
         break_out: 'ออกไปพักเที่ยง',
         break_in: r.breakOver > 0 ? 'พักเกิน ' + r.breakOver + ' นาที' : 'พัก ' + (r.breakMin || 0) + ' นาที',
         out: 'ออกงาน'
       }[r.kind];
       var title = { in: 'เข้างานแล้ว', break_out: 'ออกไปพักเที่ยงแล้ว', break_in: 'กลับจากพักเที่ยงแล้ว', out: 'ออกงานแล้ว' }[r.kind];
-      var amber = r.result === 'flagged' || r.lateMin > 0 || r.breakOver > 0;
+      var amber = r.result === 'flagged' || r.lateMin > 0 || r.halfAbsent || r.breakOver > 0;
       render('<div class="center">' +
         '<div class="stamp' + (amber ? ' a' : r.kind.indexOf('break') === 0 ? ' gold' : '') + '"><b>' + r.time + '</b>' + esc(label) + '</div>' +
         '<h1>' + title + '</h1>' +
+        (r.halfAbsent ? '<p class="chip a" style="margin:8px 0">ไม่มาครึ่งเช้า</p>' : '') +
         (r.kind === 'break_out' ? '<p style="font-size:19px">กลับมากด <b>"กลับจากพักเที่ยง"</b> ก่อน <b>' + esc(r.breakUntil) + ' น.</b></p>' : '') +
         (r.result === 'flagged' ? '<p class="chip a" style="margin:8px 0">บันทึกแล้ว · รอตรวจ: ' + esc(r.flagText) + '</p>' : '') +
         '<p class="mute">เลขอ้างอิง ' + esc(r.eventId) + '</p>' +
@@ -507,7 +508,7 @@
   /** ข้อความที่ขึ้นในแชทหลังกดลงเวลา: บรรทัดแรก = ทำอะไร กี่โมง, บรรทัดสอง = สิ่งที่ต้องรู้ */
   function chatText(r) {
     var t = r.time + ' น.';
-    if (r.kind === 'in') return '✅ เข้างาน ' + t + '\n' + (r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : 'ตรงเวลา');
+    if (r.kind === 'in') return '✅ เข้างาน ' + t + '\n' + ([r.halfAbsent ? 'ไม่มาครึ่งเช้า' : '', r.lateMin > 0 ? 'สาย ' + r.lateMin + ' นาที' : ''].filter(String).join(' · ') || 'ตรงเวลา');
     if (r.kind === 'break_out') return '🍚 ออกไปพักเที่ยง ' + t + (r.breakUntil ? '\nต้องกลับก่อน ' + r.breakUntil + ' น.' : '');
     if (r.kind === 'break_in') {
       return '💪 กลับจากพักเที่ยง ' + t + '\n' + (r.breakMin > 0 ? 'พักไป ' + r.breakMin + ' นาที' : 'พักไปไม่ถึง 1 นาที') +
@@ -635,7 +636,7 @@
       var pend = {};
       h.adjustments.forEach(function (a) { if (a.status === 'pending') pend[a.date] = true; });
       var days = h.days.map(function (d) {
-        var times = (d.in || '–') + ' → ' + (d.out || '–') + (d.lateMin ? ' · สาย ' + d.lateMin + ' นาที' : '');
+        var times = (d.in || '–') + ' → ' + (d.out || '–') + (d.halfAbsent && d.code !== 'half_absent' ? ' · ไม่มาครึ่งเช้า' : '') + (d.lateMin ? ' · สาย ' + d.lateMin + ' นาที' : '');
         return '<li><button class="day" data-day="' + d.date + '"><span><span class="d">' + fmtDate(d.date, true) + '</span><br>' +
           '<span class="t">' + times + '</span></span><span>' + chip(d.status, CODE_CHIP[d.code]) +
           (d.flags.length ? ' ' + chip('ติดธง', 'a') : '') + (pend[d.date] ? ' ' + chip('รอแก้', 'a') : '') + '</span></button>' +
@@ -796,7 +797,7 @@
 
   /* ---------- หน้า: ทีมวันนี้ ---------- */
 
-  var ORDER = { on_break: 4.5, absent: 0, not_yet: 1, missing_in: 2, missing_out: 3, late: 4, working: 5, ok: 6, half: 7, leave: 8, offsite: 9, offday_work: 10, upcoming: 11, off: 12, closed: 13 };
+  var ORDER = { on_break: 4.5, absent: 0, not_yet: 1, missing_in: 2, missing_out: 3, half_absent: 3.5, late: 4, working: 5, ok: 6, half: 7, leave: 8, offsite: 9, offday_work: 10, upcoming: 11, off: 12, closed: 13 };
 
   function pageTeam() {
     loading();
@@ -814,7 +815,7 @@
         var brk = !d || !d.breakStart ? ''
           : d.code === 'on_break' ? 'พักตั้งแต่ ' + d.breakStart + ' (' + d.breakNowMin + ' นาที' + (d.breakOver ? ' · เกิน ' + d.breakOver : '') + ')'
           : 'พัก ' + d.breakStart + '–' + (d.breakEnd || '…') + (d.breakMin !== null ? ' (' + d.breakMin + ' นาที)' : '');
-        var parts = !d ? ['ยังไม่เริ่มใช้ระบบ'] : [d.in ? 'เข้า ' + d.in : '', brk, d.out ? 'ออก ' + d.out : '', d.lateMin ? 'สาย ' + d.lateMin + ' นาที' : ''];
+        var parts = !d ? ['ยังไม่เริ่มใช้ระบบ'] : [d.in ? 'เข้า ' + d.in : '', brk, d.out ? 'ออก ' + d.out : '', d.halfAbsent && d.code !== 'half_absent' ? 'ไม่มาครึ่งเช้า' : '', d.lateMin ? 'สาย ' + d.lateMin + ' นาที' : ''];
         if (!m.bound) parts.push('ยังไม่ผูก LINE');
         var info = parts.filter(String).join(' · ');
         return '<li><div class="row"><span><b>' + esc(m.name) + '</b>' + (info ? '<br><small>' + info + '</small>' : '') + '</span><span>' + (d ? chip(d.status, CODE_CHIP[d.code]) : '') +
