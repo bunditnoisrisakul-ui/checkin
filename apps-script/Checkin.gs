@@ -363,7 +363,8 @@ function apiTeamToday_(data, ctx) {
   var emps = getEmployees_().filter(function (e) { return e.status === 'active'; });
   var days = computeRange_({ from: today, to: today, logTail: LOG_TAIL_ROWS });
   var members = emps.map(function (e) {
-    var d = days[e.emp_code] ? dayForClient_(days[e.emp_code][today]) : null;
+    var r = (days[e.emp_code] || {})[today]; // ไม่มี = ยังไม่ถึงวันเริ่มใช้ระบบ หรือวันเริ่มงานของคนนี้
+    var d = r ? dayForClient_(r) : null;
     return { code: e.emp_code, name: displayName_(e), day: d, bound: !!e.line_user_id };
   });
   return { today: today, members: members, pending: pendingRequests_() };
