@@ -271,7 +271,7 @@
       if (boEv) {
         brkRow = '<div class="tc-break">' + ICON.cup + '<span>พักเที่ยง ' + boEv.time + ' – ' + (biEv ? biEv.time : '…') + '</span>' +
           (biEv ? (biEv.breakOver > 0 ? chip('เกิน ' + biEv.breakOver + ' นาที', 'a') : chip(biEv.breakMin + ' นาที', 'n')) : chip('พักอยู่', 'a')) + '</div>';
-      } else if (st.state === 'working') {
+      } else if (st.state === 'working' && (st.allowed || []).indexOf('break_out') >= 0) {
         brkRow = '<div class="tc-break mute">' + ICON.cup + '<span>ยังไม่ได้พักเที่ยง · พักได้ ' + st.breakAllowMin + ' นาที</span></div>';
       }
       var scan = '';
