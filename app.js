@@ -603,7 +603,7 @@
       var pend = {};
       h.adjustments.forEach(function (a) { if (a.status === 'pending') pend[a.date] = true; });
       var days = h.days.map(function (d) {
-        var times = (d.in || '–') + ' → ' + (d.out || '–') + (d.lateMin ? ' · สาย ' + d.lateMin + ' น.' : '');
+        var times = (d.in || '–') + ' → ' + (d.out || '–') + (d.lateMin ? ' · สาย ' + d.lateMin + ' นาที' : '');
         return '<li><button class="day" data-day="' + d.date + '"><span><span class="d">' + fmtDate(d.date, true) + '</span><br>' +
           '<span class="t">' + times + '</span></span><span>' + chip(d.status, CODE_CHIP[d.code]) +
           (d.flags.length ? ' ' + chip('ติดธง', 'a') : '') + (pend[d.date] ? ' ' + chip('รอแก้', 'a') : '') + '</span></button>' +
