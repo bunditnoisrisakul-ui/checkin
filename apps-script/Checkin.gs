@@ -115,7 +115,7 @@ function apiStatus_(data, ctx) {
     dayOff: !info.work,
     holiday: info.holiday,
     state: ss.state,                         // off | working | on_break
-    allowed: allowedKinds_(ss),              // ปุ่มที่กดได้ตอนนี้
+    allowed: allowedKinds_(ss, shift),              // ปุ่มที่กดได้ตอนนี้
     next: ss.state === 'off' ? 'in' : ss.state === 'on_break' ? 'break_in' : 'out',
     openSince: ss.inEv ? timeStr_(ss.inEv.ts) : null,
     breakAllowMin: allowBreak,
@@ -155,7 +155,7 @@ function apiCheckin_(data, ctx) {
     if (dup) return resultFromEvent_(dup, s, shift);
 
     var ss = empSession_(log, emp.emp_code, now, s);
-    var allowed = allowedKinds_(ss);
+    var allowed = allowedKinds_(ss, shift);
     var flags = [];
     // ปุ่มที่ผู้ใช้กด (kind) ถ้าไม่ส่งมา = ปุ่มหลักของสถานะนั้น
     var kind = data.kind || data.expectKind || (ss.state === 'off' ? 'in' : ss.state === 'on_break' ? 'break_in' : 'out');
@@ -164,7 +164,7 @@ function apiCheckin_(data, ctx) {
     if (allowed.indexOf(kind) < 0) {
       var why = ss.state === 'off' ? 'ยังไม่ได้กดเข้างาน'
         : ss.state === 'on_break' ? 'ตอนนี้พักอยู่ (ออกไปพักเที่ยงเมื่อ ' + timeStr_(ss.breakOutEv.ts) + ')'
-        : kind === 'break_out' ? 'วันนี้พักไปแล้ว' : 'คุณกดเข้างานไปแล้วเมื่อ ' + timeStr_(ss.inEv ? ss.inEv.ts : ss.last.ts);
+        : kind === 'break_out' ? (ss.breakTaken ? 'วันนี้พักไปแล้ว' : 'เข้างานช่วงบ่าย ไม่มีพักเที่ยง') : 'คุณกดเข้างานไปแล้วเมื่อ ' + timeStr_(ss.inEv ? ss.inEv.ts : ss.last.ts);
       throw new AppError('STATE_CHANGED', why, null, { state: ss.state, allowed: allowed });
     }
     var open = ss.state !== 'off' ? (ss.inEv || ss.last) : null;

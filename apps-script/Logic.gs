@@ -350,10 +350,15 @@ function dropMistakenOut_(events) {
 }
 
 /** ปุ่มที่กดได้ในแต่ละสถานะ */
-function allowedKinds_(ss) {
+function allowedKinds_(ss, shift) {
   if (ss.state === 'off') return ['in'];
   if (ss.state === 'on_break') return ['break_in', 'out'];
-  return ss.breakTaken ? ['out'] : ['break_out', 'out'];
+  return ss.breakTaken || (ss.inEv && isAfternoonIn_(shift, ss.workDate, ss.inEv.ts)) ? ['out'] : ['break_out', 'out'];
+}
+
+/** เข้างานตั้งแต่ครึ่งเช้าจบ (กะร้าน = 12:00) → ทำแค่ช่วงบ่าย ไม่มีพักเที่ยง */
+function isAfternoonIn_(shift, workDate, ts) {
+  return !!shift && ts >= halfStarts_(shift, workDate).amEnd;
 }
 
 var KIND_LABEL = { in: 'เข้างาน', out: 'ออกงาน', break_out: 'ออกไปพักเที่ยง', break_in: 'กลับจากพักเที่ยง' };
@@ -459,8 +464,8 @@ function computeDay_(p) {
     var brk;
     if (r.break_min !== null) brk = r.break_min / 60;                 // หักตามเวลาพักจริง
     else if (bOut) brk = 0;
-    else brk = (shift && spanH > 5) ? (shift.break_min || 0) / 60 : 0; // ไม่ได้ลงเวลาพัก → หักตามกะ
-    if (!bOut && shift && shift.break_min && spanH > 5 && !halfL && !adjs.length && s.require_break_punch) flags.no_break = 1;
+    else brk = (shift && spanH > 5 && !isAfternoonIn_(shift, date, firstIn)) ? (shift.break_min || 0) / 60 : 0; // ไม่ได้ลงเวลาพัก → หักตามกะ
+    if (!bOut && shift && shift.break_min && spanH > 5 && !isAfternoonIn_(shift, date, firstIn) && !halfL && !adjs.length && s.require_break_punch) flags.no_break = 1;
     r.work_hours = round2_(Math.max(0, spanH - brk));
     if (!info.work) {
       r.ot_hours = r.work_hours;
