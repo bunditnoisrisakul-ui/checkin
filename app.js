@@ -6,6 +6,7 @@
   'use strict';
 
   var CFG = window.APP_CONFIG || {};
+  var I18N = window.I18N; // สลับภาษา (i18n.js) ถ้าโหลดไม่ได้ ใช้ภาษาไทยตามปกติ
   var app = document.getElementById('app');
   var modal = document.getElementById('modal');
   var DEMO = !!window.APP_DEMO || /[?&]demo=1/.test(location.search);
@@ -230,6 +231,7 @@
   /* ---------- หน้า: ผูกบัญชี ---------- */
 
   function pageBind() {
+    if (I18N) I18N.page(true); // หน้าอื่นเด้งมาที่นี่ได้ ถ้ายังไม่ได้ผูกบัญชี
     render(top('ผูกบัญชีพนักงาน') +
       '<p>' + esc(CFG.SHOP_NAME || '') + ' · ทำครั้งเดียว ใช้รหัสที่ได้จากร้าน</p>' +
       '<label for="bEmp">รหัสพนักงาน</label><input id="bEmp" autocomplete="off" autocapitalize="characters" placeholder="เช่น E01">' +
@@ -828,12 +830,14 @@
     closeModal();
     app.onclick = null;
     var p = params().get('p') || 'checkin';
+    if (I18N) I18N.page(!PAGES[p] || p === 'checkin' || p === 'bind');
     (PAGES[p] || pageCheckin)();
   }
 
   function start() {
     var sn = document.getElementById('shopName');
     if (sn) sn.textContent = CFG.SHOP_NAME || '';
+    if (I18N) I18N.start(route);
     if (DEMO) { window.liff = demoLiff(); window.__demoGo = go; route(); return; }
     if (!window.liff) { fail(new Error('โหลด LINE ไม่สำเร็จ ลองเปิดใหม่')); return; }
     liff.init({ liffId: CFG.LIFF_ID }).then(function () {

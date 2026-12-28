@@ -159,3 +159,17 @@ ol.help li { margin-bottom: 4px; }
 .tc-break.mute { background: var(--soft); color: var(--mute); font-weight: 400; }
 .stamp.gold { border-color: var(--gold-d); color: var(--gold-d); }
 .link:disabled { opacity: .5; }
+
+/* ---------- สลับภาษา ---------- */
+.brand-bar .in > div:not(.lang) { min-width: 0; flex: 1; }
+.lang { display: flex; flex: none; background: rgba(0,0,0,.22); border-radius: 12px; padding: 3px; }
+.lang[hidden] { display: none; }
+.lang button { font: 600 15px/1.6 Sarabun, "Noto Sans Myanmar", sans-serif; border: 0; background: none; color: #fff; border-radius: 9px; min-height: 40px; padding: 4px 11px; }
+.lang button[aria-pressed="true"] { background: #fff; color: var(--brand-d); }
+html[lang="my"] body { font-family: "Noto Sans Myanmar", "Myanmar MN", Sarabun, sans-serif; line-height: 1.75; }
+html[lang="my"] h1, html[lang="my"] h2 { line-height: 1.6; }
+html[lang="my"] .btn { font-family: "Noto Sans Myanmar", "Myanmar MN", Sarabun, sans-serif; line-height: 1.6; }
+html[lang="my"] .btn.big { font-size: 23px; }
+.th-cap { font-family: Sarabun, sans-serif; line-height: 1.4; }
+.btn small.th-cap { font-size: 16px; opacity: 1; margin: 0; }
+html[lang="my"] .chip { white-space: normal; line-height: 1.5; }
