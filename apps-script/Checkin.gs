@@ -95,6 +95,12 @@ function apiStatus_(data, ctx) {
   var hasIn = today.some(function (e) { return e.type === 'in'; });
   var info = dayInfo_(shift, workDate, getHolidays_());
   var allowBreak = allowedBreakMin_(shift, s);
+  // ลาครึ่งวันที่อนุมัติแล้ว: เลื่อนเวลาที่ต้องมา/เวลาที่กลับได้
+  var expStart = win.start, expEnd = win.end;
+  approvedLeavesOn_(readLeaves_(), getLeaveTypes_(), emp.emp_code, workDate).forEach(function (l) {
+    if (l.half === 'am') expStart = halfStarts_(shift, workDate).pmStart;
+    if (l.half === 'pm') expEnd = halfStarts_(shift, workDate).amEnd;
+  });
 
   return {
     emp: { name: emp.name, nickname: emp.nickname, role: emp.role },
@@ -120,8 +126,8 @@ function apiStatus_(data, ctx) {
     noInYet: !open && !hasIn && now > new Date(win.start.getTime() + win.durMin * 30000),   // เลยครึ่งกะ: ปุ่มหลักยังเป็นเข้างาน
     events: today.map(function (e) {
       var o = { type: e.type, time: timeStr_(e.ts), result: e.result, flagText: flagText_(splitList_(e.flags)) };
-      if (e.type === 'in') o.lateMin = lateMinutes_(e.ts, win.start, s.late_grace_min);
-      if (e.type === 'out' && e.ts < win.end) o.earlyMin = Math.floor((win.end - e.ts) / 60000);
+      if (e.type === 'in') o.lateMin = lateMinutes_(e.ts, expStart, s.late_grace_min);
+      if (e.type === 'out' && e.ts < expEnd) o.earlyMin = Math.floor((expEnd - e.ts) / 60000);
       if (e.type === 'break_in') {
         var bo = today.filter(function (x) { return x.type === 'break_out' && x.ts < e.ts; }).pop();
         if (bo) { o.breakMin = Math.floor((e.ts - bo.ts) / 60000); o.breakOver = Math.max(0, o.breakMin - allowBreak); }
