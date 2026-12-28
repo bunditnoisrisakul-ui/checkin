@@ -91,6 +91,21 @@
     });
   }
 
+  /** กด "ออกงาน" ก่อนเวลาเลิก: ถามก่อน เผื่อตั้งใจจะไปพักเที่ยง → 'break' | 'out' | null */
+  function earlyOutBox(end, canBreak) {
+    return new Promise(function (resolve) {
+      showModal('<p style="font-size:22px"><b>' + (canBreak ? 'จะไปพักเที่ยง หรือกลับบ้านเลย' : 'จะกลับบ้านเลยใช่ไหม') + '</b></p>' +
+        '<p>ยังไม่ถึงเวลาเลิกงาน (' + esc(end) + ' น.)</p>' +
+        (canBreak ? '<button class="btn brk" id="eoBreak">' + ICON.cup + ' ออกไปพักเที่ยง</button>' : '') +
+        '<button class="btn out" id="eoOut">ออกงาน กลับบ้านเลย</button>' +
+        '<button class="btn ghost" id="eoNo">ยกเลิก</button>');
+      var done = function (v) { return function () { closeModal(); resolve(v); }; };
+      if (canBreak) $('#eoBreak').onclick = done('break');
+      $('#eoOut').onclick = done('out');
+      $('#eoNo').onclick = done(null);
+    });
+  }
+
   function errorCard(err) {
     return '<div class="card err"><b>' + esc(err.message || 'เกิดข้อผิดพลาด') + '</b></div>';
   }
@@ -393,6 +408,14 @@
         b.onclick = function () {
           var x = { kind: b.dataset.k };
           if (b.dataset.force) x.forceOut = true;
+          if (x.kind === 'out' && !x.forceOut && nowHM() < st.shift.end && st.shift.start < st.shift.end) {
+            earlyOutBox(st.shift.end, can('break_out')).then(function (v) {
+              // หน้าอาจวาดปุ่มใหม่ระหว่างที่ถามอยู่ จึงหาปุ่มจากหน้าปัจจุบัน
+              if (v === 'break') submit({ kind: 'break_out' }, $('#actions [data-k="break_out"]'));
+              else if (v === 'out') submit({ kind: 'out', confirmEarly: true }, $('#actions [data-k="out"]'));
+            });
+            return;
+          }
           if (!b.dataset.ask) return submit(x, b);
           confirmBox('บันทึกเป็นเวลาออกงาน ใช้เมื่อมาทำงานแล้วแต่ลืมกดเข้างาน และกำลังจะกลับบ้าน', 'ใช่ บันทึกเวลาออก', 'ไม่ใช่').then(function (yes) {
             if (yes) submit(x, b);
