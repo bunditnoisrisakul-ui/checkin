@@ -358,7 +358,7 @@
       var html;
       if (done) {
         el.innerHTML = '<button class="btn big done" disabled>' + ICON.check + ' เสร็จสิ้นวันนี้</button>' +
-          '<button class="link center-link" id="again">ต้องการเข้างานอีกรอบ</button>';
+          '<button class="link center-link" id="again">' + (st.events.some(function (e) { return e.type === 'in'; }) ? 'ต้องการเข้างานอีกรอบ' : 'กดผิด ฉันเพิ่งมาเข้างาน') + '</button>';
         $('#again').onclick = function () { state.again = true; paintButton(); };
         return;
       }
@@ -378,9 +378,13 @@
           html = outBtn;
         }
       } else if (st.suggestMissingIn) {
-        html = '<div class="card warn">วันนี้ยังไม่มีเวลาเข้างาน ถ้ากำลังจะกลับ ให้บันทึกเป็นเวลาออก แล้วขอแก้เวลาเข้าทีหลัง</div>' +
+        // เลิกกะแล้วเท่านั้นที่เวลาออกเป็นปุ่มหลัก (server เป็นคนบอก)
+        html = '<div class="card warn">วันนี้ยังไม่ได้กดเข้างาน ถ้ากำลังจะกลับ ให้บันทึกเวลาออก แล้วขอแก้เวลาเข้าทีหลัง</div>' +
           '<button class="btn big out" data-k="out" data-force="1"' + wait + '>บันทึกเวลาออก ' + nowHM() + label + '</button>' +
           '<button class="btn ghost" data-k="in"' + wait + '>เพิ่งมาถึง · เข้างาน</button>';
+      } else if (st.noInYet) {
+        html = '<button class="btn big" data-k="in"' + wait + '>เข้างาน ' + nowHM() + label + '</button>' +
+          '<button class="link center-link" data-k="out" data-force="1" data-ask="1"' + wait + '>มาตั้งแต่เช้าแต่ลืมกดเข้างาน และกำลังจะกลับ</button>';
       } else {
         html = '<button class="btn big" data-k="in"' + wait + '>เข้างาน ' + nowHM() + label + '</button>';
       }
@@ -389,7 +393,10 @@
         b.onclick = function () {
           var x = { kind: b.dataset.k };
           if (b.dataset.force) x.forceOut = true;
-          submit(x, b);
+          if (!b.dataset.ask) return submit(x, b);
+          confirmBox('บันทึกเป็นเวลาออกงาน ใช้เมื่อมาทำงานแล้วแต่ลืมกดเข้างาน และกำลังจะกลับบ้าน', 'ใช่ บันทึกเวลาออก', 'ไม่ใช่').then(function (yes) {
+            if (yes) submit(x, b);
+          });
         };
       });
     }
