@@ -96,11 +96,13 @@ function apiStatus_(data, ctx) {
   var info = dayInfo_(shift, workDate, getHolidays_());
   var allowBreak = allowedBreakMin_(shift, s);
   // ลาครึ่งวันที่อนุมัติแล้ว: เลื่อนเวลาที่ต้องมา/เวลาที่กลับได้
-  var expStart = win.start, expEnd = win.end;
+  var amLeave = false, expEnd = win.end;
   approvedLeavesOn_(readLeaves_(), getLeaveTypes_(), emp.emp_code, workDate).forEach(function (l) {
-    if (l.half === 'am') expStart = halfStarts_(shift, workDate).pmStart;
+    if (l.half === 'am') amLeave = true;
     if (l.half === 'pm') expEnd = halfStarts_(shift, workDate).amEnd;
   });
+
+  var firstIn = today.filter(function (e) { return e.type === 'in'; })[0];
 
   return {
     emp: { name: emp.name, nickname: emp.nickname, role: emp.role },
@@ -126,7 +128,10 @@ function apiStatus_(data, ctx) {
     noInYet: !open && !hasIn && now > new Date(win.start.getTime() + win.durMin * 30000),   // เลยครึ่งกะ: ปุ่มหลักยังเป็นเข้างาน
     events: today.map(function (e) {
       var o = { type: e.type, time: timeStr_(e.ts), result: e.result, flagText: flagText_(splitList_(e.flags)) };
-      if (e.type === 'in') o.lateMin = lateMinutes_(e.ts, expStart, s.late_grace_min);
+      if (e.type === 'in') { // เข้างานรอบสองของวันไม่นับสาย
+        var arr = e === firstIn ? arrival_(shift, workDate, e.ts, s.late_grace_min, amLeave) : { late: 0, halfAbsent: false };
+        o.lateMin = arr.late; o.halfAbsent = arr.halfAbsent && info.work;
+      }
       if (e.type === 'out' && e.ts < expEnd) o.earlyMin = Math.floor((expEnd - e.ts) / 60000);
       if (e.type === 'break_in') {
         var bo = today.filter(function (x) { return x.type === 'break_out' && x.ts < e.ts; }).pop();
@@ -267,11 +272,15 @@ function resultFromEvent_(e, s, shift) {
     if (bo) { r.breakMin = Math.floor((e.ts - bo.ts) / 60000); r.breakOver = Math.max(0, r.breakMin - r.breakAllowMin); }
   }
   if (e.type === 'in') {
-    var start = shiftWindow_(shift, e.work_date).start;
-    var lv = approvedLeavesOn_(readLeaves_(), getLeaveTypes_(), e.emp_code, e.work_date)
-      .filter(function (l) { return l.half === 'am'; })[0];
-    if (lv) start = halfStarts_(shift, e.work_date).pmStart;
-    r.lateMin = lateMinutes_(e.ts, start, s.late_grace_min);
+    var again = readLog_(LOG_TAIL_ROWS).some(function (x) {
+      return x.emp_code === e.emp_code && x.type === 'in' && x.work_date === e.work_date && x.ts < e.ts;
+    });
+    if (!again) {
+      var am = approvedLeavesOn_(readLeaves_(), getLeaveTypes_(), e.emp_code, e.work_date).some(function (l) { return l.half === 'am'; });
+      var arr = arrival_(shift, e.work_date, e.ts, s.late_grace_min, am);
+      r.lateMin = arr.late;
+      r.halfAbsent = arr.halfAbsent && r.flags.indexOf('off_day') < 0;
+    }
   }
   return r;
 }
@@ -322,7 +331,7 @@ function dayForClient_(r) {
   return {
     date: r.work_date, code: r.code, status: r.status,
     in: r.first_in ? timeStr_(r.first_in) : null, out: r.last_out ? timeStr_(r.last_out) : null,
-    lateMin: r.late_min, earlyMin: r.early_leave_min, hours: r.work_hours, ot: r.ot_hours,
+    lateMin: r.late_min, halfAbsent: r.half_absent, earlyMin: r.early_leave_min, hours: r.work_hours, ot: r.ot_hours,
     holiday: r.holiday, flags: r.flags, flagText: flagText_(r.flags), adjusted: r.adjusted,
     breakStart: r.break_start ? timeStr_(r.break_start) : null, breakEnd: r.break_end ? timeStr_(r.break_end) : null,
     breakMin: r.break_min, breakOver: r.break_over_min,

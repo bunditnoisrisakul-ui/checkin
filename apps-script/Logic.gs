@@ -356,6 +356,16 @@ function allowedKinds_(ss, shift) {
   return ss.breakTaken || (ss.inEv && isAfternoonIn_(shift, ss.workDate, ss.inEv.ts)) ? ['out'] : ['break_out', 'out'];
 }
 
+/**
+ * เวลาเข้าครั้งแรกของวัน → สายกี่นาที และไม่มาครึ่งเช้าหรือเปล่า
+ * มาตั้งแต่ 12:00: ตัดเป็นช่วงบ่าย นับสายจาก 13:00 (ลาครึ่งเช้าแล้ว = ไม่ถือว่าไม่มา)
+ */
+function arrival_(shift, workDate, ts, graceMin, amLeave) {
+  var pm = isAfternoonIn_(shift, workDate, ts);
+  var from = amLeave || pm ? halfStarts_(shift, workDate).pmStart : shiftWindow_(shift, workDate).start;
+  return { late: lateMinutes_(ts, from, graceMin), halfAbsent: pm && !amLeave };
+}
+
 /** เข้างานตั้งแต่ครึ่งเช้าจบ (กะร้าน = 12:00) → ทำแค่ช่วงบ่าย ไม่มีพักเที่ยง */
 function isAfternoonIn_(shift, workDate, ts) {
   return !!shift && ts >= halfStarts_(shift, workDate).amEnd;
@@ -366,7 +376,7 @@ var KIND_LABEL = { in: 'เข้างาน', out: 'ออกงาน', break
 /* ---------- สรุปรายวัน ---------- */
 
 var STATUS_LABEL = {
-  ok: 'ปกติ', late: 'สาย', leave: 'ลา', half: 'ลาครึ่งวัน', off: 'วันหยุด', closed: 'ร้านปิด',
+  ok: 'ปกติ', late: 'สาย', leave: 'ลา', half: 'ลาครึ่งวัน', half_absent: 'ไม่มาครึ่งเช้า', off: 'วันหยุด', closed: 'ร้านปิด',
   absent: 'ขาด', missing_out: 'ลืมออก', on_break: 'พักอยู่', missing_in: 'ลืมเข้า', working: 'กำลังทำงาน',
   not_yet: 'ยังไม่เข้า', upcoming: 'ยังไม่ถึงเวลา', offsite: 'นอกสถานที่', offday_work: 'ทำงานวันหยุด'
 };
@@ -436,7 +446,7 @@ function computeDay_(p) {
     first_in: firstIn, last_out: lastOut, late_min: 0, early_leave_min: 0,
     work_hours: 0, ot_hours: 0, code: '', status: '', leave_name: '',
     leave_days: 0, flags: [], adjusted: adjs.length > 0,
-    break_start: bOut, break_end: bIn, break_min: null, break_over_min: 0
+    half_absent: false, break_start: bOut, break_end: bIn, break_min: null, break_over_min: 0
   };
   if (bOut && bIn) {
     r.break_min = Math.floor((bIn - bOut) / 60000);
@@ -453,7 +463,11 @@ function computeDay_(p) {
     if (halfL.half === 'am') expStart = hs.pmStart; else expEnd = hs.amEnd;
   }
 
-  if (info.work && !full && firstIn && expStart) r.late_min = lateMinutes_(firstIn, expStart, s.late_grace_min);
+  if (info.work && !full && firstIn && expStart) {
+    var arr = arrival_(shift, date, firstIn, s.late_grace_min, !!halfL && halfL.half === 'am');
+    r.late_min = arr.late;
+    r.half_absent = arr.halfAbsent && !halfL; // ลาครึ่งบ่ายแล้วมาบ่าย: ไม่ตัดซ้ำ
+  }
   if (info.work && !full && lastOut && expEnd && lastOut < expEnd) {
     r.early_leave_min = Math.floor((expEnd - lastOut) / 60000);
   }
@@ -493,6 +507,8 @@ function computeDay_(p) {
     code = 'offday_work';
   } else if (halfL) {
     code = 'half';
+  } else if (r.half_absent) {
+    code = 'half_absent';
   } else {
     code = r.late_min > 0 ? 'late' : 'ok';
   }
@@ -501,6 +517,7 @@ function computeDay_(p) {
   r.code = code;
   r.status = code === 'leave' ? 'ลา-' + r.leave_name
            : code === 'half' && r.late_min > 0 ? 'ลาครึ่งวัน·สาย'
+           : code === 'half_absent' && r.late_min > 0 ? 'ไม่มาครึ่งเช้า·สาย'
            : STATUS_LABEL[code];
   r.flags = Object.keys(flags);
   return r;

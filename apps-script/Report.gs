@@ -54,7 +54,7 @@ function buildMonthlyReport_(ym) {
   var summary = {};
   var leaveCols = Object.keys(types);
   empRows.forEach(function (e) {
-    var sm = summary[e.emp_code] = { worked: 0, lateN: 0, lateMin: 0, absent: 0, missing: 0, ot: 0, offday: 0, flagged: 0, leave: {}, brkN: 0, brkMin: 0 };
+    var sm = summary[e.emp_code] = { worked: 0, lateN: 0, lateMin: 0, absent: 0, halfN: 0, missing: 0, ot: 0, offday: 0, flagged: 0, leave: {}, brkN: 0, brkMin: 0 };
     Object.keys(data[e.emp_code]).sort().forEach(function (d) {
       var r = data[e.emp_code][d];
       var show = r.scheduled || r.first_in || r.last_out || r.code === 'leave';
@@ -66,10 +66,12 @@ function buildMonthlyReport_(ym) {
           r.early_leave_min || '', r.work_hours || '', r.ot_hours || '',
           r.status, r.holiday, flagText_(r.flags), r.adjusted ? 'Y' : '']);
       }
-      if (r.first_in || r.last_out) sm.worked++;
+      // มาครึ่งวันนับ 0.5 เพื่อให้ มาทำงาน + ขาด + ลา = 1 วันเสมอ
+      if (r.first_in || r.last_out) sm.worked += r.half_absent ? 0.5 : r.code === 'leave' ? 0 : 1 - r.leave_days;
       if (r.late_min > 0) { sm.lateN++; sm.lateMin += r.late_min; }
       if (r.break_over_min > 0) { sm.brkN++; sm.brkMin += r.break_over_min; }
-      if (r.code === 'absent') sm.absent++;
+      if (r.code === 'absent') sm.absent += 1 - r.leave_days;
+      if (r.half_absent) { sm.absent += 0.5; sm.halfN++; }
       if (r.code === 'missing_out' || r.code === 'missing_in') sm.missing++;
       if (r.code === 'offday_work') sm.offday++;
       if (r.flags.length) sm.flagged++;
@@ -88,13 +90,13 @@ function buildMonthlyReport_(ym) {
 
   var r0 = 4;
   sh.getRange(r0, 1).setValue('สรุปรายคน').setFontWeight('bold');
-  var sumHead = ['รหัส', 'ชื่อ', 'วันที่มาทำงาน', 'มาสาย (ครั้ง)', 'สายรวม (นาที)', 'พักเกิน (ครั้ง)', 'พักเกินรวม (นาที)', 'ขาด (วัน)', 'ลืมเข้า/ออก (ครั้ง)']
+  var sumHead = ['รหัส', 'ชื่อ', 'วันที่มาทำงาน', 'มาสาย (ครั้ง)', 'สายรวม (นาที)', 'พักเกิน (ครั้ง)', 'พักเกินรวม (นาที)', 'ขาด (วัน)', 'ไม่มาครึ่งเช้า (ครั้ง)', 'ลืมเข้า/ออก (ครั้ง)']
     .concat(leaveCols.map(function (k) { return types[k].name_th + ' (วัน)'; }))
     .concat(['รวมวันลา (วัน)'])
     .concat(['ทำงานวันหยุด (วัน)', 'OT (ชม.)', 'วันที่ติดธง']);
   var sumRows = [sumHead].concat(empRows.map(function (e) {
     var sm = summary[e.emp_code];
-    return [e.emp_code, displayName_(e), sm.worked, sm.lateN, sm.lateMin, sm.brkN, sm.brkMin, sm.absent, sm.missing]
+    return [e.emp_code, displayName_(e), sm.worked, sm.lateN, sm.lateMin, sm.brkN, sm.brkMin, sm.absent, sm.halfN, sm.missing]
       .concat(leaveCols.map(function (k) { return sm.leave[k] || 0; }))
       .concat([leaveCols.reduce(function (t, k) { return t + (sm.leave[k] || 0); }, 0)])
       .concat([sm.offday, sm.ot, sm.flagged]);

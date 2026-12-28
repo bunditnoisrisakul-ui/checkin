@@ -100,8 +100,8 @@ function dailySummaryText_(today) {
     if (e.status !== 'active' || !r) return;
     var name = e.nickname || e.name;
     if (r.first_in) {
-      came.push({ t: r.first_in.getTime(), line: (r.late_min > 0 ? '🟠 ' : '✅ ') + name + ' ' + timeStr_(r.first_in) +
-        (r.late_min > 0 ? ' (สาย ' + r.late_min + ' นาที)' : '') });
+      came.push({ t: r.first_in.getTime(), line: (r.late_min > 0 || r.half_absent ? '🟠 ' : '✅ ') + name + ' ' + timeStr_(r.first_in) +
+        (r.half_absent ? ' (ไม่มาครึ่งเช้า)' : '') + (r.late_min > 0 ? ' (สาย ' + r.late_min + ' นาที)' : '') });
     } else if (r.code === 'leave') {
       away.push('🏖 ' + name + ' ' + r.leave_name);
     } else if (r.code === 'half') {
@@ -145,7 +145,8 @@ function cronWeekly() {
       Object.keys(data[e.emp_code]).forEach(function (d) {
         var r = data[e.emp_code][d];
         if (r.late_min > 0) late++;
-        if (r.code === 'absent') absent++;
+        if (r.code === 'absent') absent += 1 - r.leave_days;
+        else if (r.half_absent) absent += 0.5;
         if (r.code === 'missing_out' || r.code === 'missing_in') miss++;
         if (r.flags.length) flag++;
       });
